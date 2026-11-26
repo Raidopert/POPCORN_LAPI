@@ -10,6 +10,7 @@
  */
 
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -94,10 +95,304 @@ const MS_APK_URL =
 /** Kate Leopard — прототип мягкого похудения (веб-версия в public/kate-leopard/) */
 const KL_WEB_URL = "/kate-leopard/";
 const KL_REPO_URL = "https://github.com/Raidopert/KAteLeoPard";
+const KL_ZIP_URL =
+  "https://github.com/Raidopert/KAteLeoPard/releases/download/v0.5/Kate-Leopard-v0.5.zip";
+
+/** Игра по умолчанию для «исходников» главной игры */
+const PP_REPO_URL = "https://github.com/Raidopert/POPCORN_LAPI";
 
 /** Рацион — кабинет нутрициолога (веб-версия в public/nutricia/) */
 const NT_WEB_URL = "/nutricia/";
 const NT_REPO_URL = "https://github.com/Raidopert/Nutricia-";
+
+/** Единая карточка продукта: одинаковый вид для всех игр и приложений.
+    Акцентные цвета и ховеры задаются CSS-переменными (--pc / --pc-hover),
+    чтобы Tailwind мог работать с динамическими цветами продуктов. */
+type Product = {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  image: string;
+  imageW: number;
+  imageH: number;
+  imageAlt: string;
+  accent: string;
+  accentHover: string;
+  onAccent: string;
+  tags: string[];
+  primary: { label: string; href: string; icon: "gamepad" | "paw" | "external"; external?: boolean };
+  downloads: { label: string; href: string }[];
+  sourceLabel: string;
+  sourceHref: string;
+};
+
+const GAMES: Product[] = [
+  {
+    id: "popcorn-paws",
+    title: "POPCORN PAWS",
+    subtitle: "«Кошачий попкорнный Беспредел» (Cat Popcorn Mayhem)",
+    description:
+      "8-битный рогалик-аркада про рыжих котиков, куницу и рассыпанный попкорн. Бесконечные уровни, боссы, сундучки с перками, мировая таблица лидеров и чиптюн, который ускоряется к концу уровня.",
+    image: "/screenshots/desktop-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "POPCORN PAWS: главное меню — живая куница NANA в комнате, логотип P.O.P.",
+    accent: "#E24B3B",
+    accentHover: "#c93f31",
+    onAccent: "#FFF6E6",
+    tags: ["Рогалик-аркада", "PWA — ставится на телефон", "VK Mini App", "Windows и Android"],
+    primary: { label: "Играть онлайн", href: GAMES_URL, icon: "gamepad", external: true },
+    downloads: [
+      { label: "Windows · .exe", href: EXE_URL },
+      { label: "Android · .apk", href: APK_URL },
+    ],
+    sourceLabel: "github.com/Raidopert/POPCORN_LAPI",
+    sourceHref: PP_REPO_URL,
+  },
+  {
+    id: "koto-lut",
+    title: "КОТО-ЛУТ",
+    subtitle: "«Лут героя» — айдл-рейд и extract-гача",
+    description:
+      "Бой идёт сам: рыцарь рубит мобов, а кот Рыбец даёт ауры и комментирует всё происходящее. Из боссов извлекаются духи-обереги, монеты уходят на барахолку Мурзика. Изолированная игра — со своим миром и правилами.",
+    image: "/koto-lut/card-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "Кото-Лут: кот Рыбец на троне, рыцарь-слуга и элитный враг на Солнечных Полях",
+    accent: "#E24B3B",
+    accentHover: "#c93f31",
+    onAccent: "#FFF6E6",
+    tags: ["Айдл-рейд", "Extract-гача", "Сейв локальный", "Браузерная · 0+"],
+    primary: { label: "Играть онлайн", href: "/koto-lut/", icon: "gamepad" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/koto-lut",
+    sourceHref: "https://github.com/Raidopert/koto-lut",
+  },
+  {
+    id: "chest-thief",
+    title: "СУНДУЧНЫЙ ВОР",
+    subtitle: "«Тёмное Фэнтези» — готический кликер-RPG",
+    description:
+      "Готический кликер-RPG в стиле Diablo и Bloodborne. Души воришку демоническим луком — выпадают ключи, открывай сундуки десяти видов и собирай лут из тысячи предметов семи редкостей. Вторая рука сама рубит демонов в склепе: прокачка, навыки, подземелье, крафт и престиж — всё офлайн.",
+    image: "/screenshots/chest-thief-01.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "Сундучный Вор: готический кликер-RPG — кликер воришки с демоническим луком и поле сундуков",
+    accent: "#a855f7",
+    accentHover: "#9333ea",
+    onAccent: "#FFF6E6",
+    tags: ["Кликер-RPG", "Dark Fantasy", "PWA — Android / iOS / ПК", "Офлайн", "1000 предметов · 7 редкостей"],
+    primary: { label: "Играть онлайн", href: "/chest-thief/", icon: "gamepad" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/chest-thief-game",
+    sourceHref: "https://github.com/Raidopert/chest-thief-game",
+  },
+  {
+    id: "dolina",
+    title: "ТИХАЯ ДОЛИНА",
+    subtitle: "3D-тамагочи о лесном зверьке",
+    description:
+      "Спокойный 3D-тамагочи одной рукой: тапай, корми, гуляй. Куница, кот, лис, заяц или ёж живёт своей жизнью — дышит, спит, бродит по локациям и стареет от котёнка до старика. Меняются сезоны и погода, день и ночь идут по реальному времени. Работает офлайн.",
+    image: "/dolina/screenshot-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "Тихая долина: 3D-зверёк в лесной поляне и интерфейс заботы — гладить, кормить, играть",
+    accent: "#9ccf6e",
+    accentHover: "#7db552",
+    onAccent: "#2a0923",
+    tags: ["3D-тамагочи", "5 зверей", "Сезоны и погода", "PWA офлайн"],
+    primary: { label: "Играть онлайн", href: "/dolina/", icon: "gamepad" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/Zabotlivy",
+    sourceHref: "https://github.com/Raidopert/Zabotlivy",
+  },
+  {
+    id: "balaclava-rave",
+    title: "BALACLAVA RAVE",
+    subtitle: "Ритм-игра лондонского андеграунда",
+    description:
+      "Неон, балаклава и барабанные мелодии. Три дорожки — бас, мелодия, перкуссия — под классику, чиптюн и драм-энд-бейс: жги на клавиатуре, геймпаде или тапом по экрану. Музыка синтезируется прямо в браузере — ни одного аудиофайла.",
+    image: "/balaclava-rave/screenshot-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "Balaclava Rave: неоновое меню с балаклавой — классика и публичное достояние",
+    accent: "#e879f9",
+    accentHover: "#d656db",
+    onAccent: "#2a0923",
+    tags: ["Ритм-игра", "Web Audio — синтез вживую", "Геймпад + тач", "Браузерная · 0+"],
+    primary: { label: "Играть онлайн", href: "/balaclava-rave/", icon: "gamepad" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/BalaclavaRave",
+    sourceHref: "https://github.com/Raidopert/BalaclavaRave",
+  },
+  {
+    id: "foodstorator",
+    title: "FOODSTORATOR TD",
+    subtitle: "Tower defense про еду",
+    description:
+      "Вредная еда — чипсы, кола, фри — едет по дороге к огромному открытому рту, а на пути стоят башни из здоровой еды: брокколи-пушки, морковные снайперы и чили-огнемёты. Шесть башен с уникальными механиками, девять видов джанк-фуда, 20 волн с боссами и бесконечный режим.",
+    image: "/foodstorator/screenshot-menu.png",
+    imageW: 1400,
+    imageH: 900,
+    imageAlt: "FOODSTORATOR TD: меню tower defense про здоровую и вредную еду",
+    accent: "#a3e635",
+    accentHover: "#84cc16",
+    onAccent: "#2a0923",
+    tags: ["Tower Defense", "6 башен · 9 врагов", "20 волн + бесконечный", "Векторная графика"],
+    primary: { label: "Играть онлайн", href: "/foodstorator/", icon: "gamepad" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/FOODSTORATOR",
+    sourceHref: "https://github.com/Raidopert/FOODSTORATOR",
+  },
+];
+
+const APPS: Product[] = [
+  {
+    id: "catscribbles",
+    title: "CATSCRIBBLES",
+    subtitle: "КошачьиЗакорючки · v0.1.0 — P2P-доска для рисования",
+    description:
+      "P2P-доска для совместного рисования в реальном времени: один создаёт комнату, второй входит по коду, ссылке или QR — и оба рисуют одновременно или по очереди. Без регистрации и без сервера — комнаты эфемерные, штрихи идут напрямую между устройствами.",
+    image: "/catscribbles/screenshot-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "CatScribbles: комната рисования — неоновый котик, нарисованный на совместной доске",
+    accent: "#E24B3B",
+    accentHover: "#c93f31",
+    onAccent: "#FFF6E6",
+    tags: ["Приложение", "P2P · WebRTC", "До 8 участников", "Релиз v0.1.0"],
+    primary: { label: "Открыть веб-версию", href: CS_WEB_URL, icon: "external" },
+    downloads: [
+      { label: "Windows · .exe", href: CS_EXE_URL },
+      { label: "Android · .apk", href: CS_APK_URL },
+    ],
+    sourceLabel: "github.com/Raidopert/catscribbles",
+    sourceHref: CS_REPO_URL,
+  },
+  {
+    id: "muzstudio",
+    title: "MUZSTUDIO",
+    subtitle: "МузСтудия · v0.1.0 — мини-студия для треков",
+    description:
+      "Мини-студия в кармане: запиши голос, добавь музыку файлом с устройства и собери трек на пяти дорожках — перетаскивай блоки, обрезай за края, растягивай звук за угол ◢, двигай тон на ±12 полутонов, жми плей. Готовый трек сохраняется в WAV одной кнопкой, проект автосохраняется. Полностью офлайн, без регистрации и облаков.",
+    image: "/muz-studia/screenshots/editor-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "МузСтудия — редактор с блоками на пяти дорожках, тёмная тема",
+    accent: "#E24B3B",
+    accentHover: "#c93f31",
+    onAccent: "#FFF6E6",
+    tags: ["Приложение", "Офлайн", "5 дорожек", "Windows · Android · Web", "Релиз v0.1.0"],
+    primary: { label: "Открыть веб-версию", href: MS_WEB_URL, icon: "external" },
+    downloads: [
+      { label: "Windows · .exe", href: MS_EXE_URL },
+      { label: "Android · .apk", href: MS_APK_URL },
+    ],
+    sourceLabel: "github.com/Raidopert/E_qua_lizer",
+    sourceHref: MS_REPO_URL,
+  },
+  {
+    id: "kate-leopard",
+    title: "KATE LEOPARD",
+    subtitle: "Мягкое похудение 🐾 · прототип v0.5",
+    description:
+      "Розовый леопард, кошачьи лапки и золотые блёстки: милое приложение, где вес объясняют гормонами и водой, а не стыдят за еду. Дневник без калорий, «Хочу съесть» с заменами, шаги, вода, марафоны и ПУШИСТЫЕ кнопки. Подростковый режим 13–17 — без дефицитов; серьёзные решения о весе — с врачом.",
+    image: "/kate-leopard/screenshot-1280x720.png",
+    imageW: 1280,
+    imageH: 720,
+    imageAlt: "Kate Leopard: главный экран — пушистые розовые карточки, маскот-леопард и нижняя навигация",
+    accent: "#FF8FBF",
+    accentHover: "#EF6FA5",
+    onAccent: "#2a0923",
+    tags: ["PWA · офлайн", "Без регистрации", "Данные только на телефоне", "Teen-режим 13–17"],
+    primary: { label: "Открыть приложение", href: KL_WEB_URL, icon: "paw" },
+    downloads: [{ label: "Архив · .zip (v0.5)", href: KL_ZIP_URL }],
+    sourceLabel: "github.com/Raidopert/KAteLeoPard",
+    sourceHref: KL_REPO_URL,
+  },
+  {
+    id: "nutricia",
+    title: "РАЦИОН",
+    subtitle: "Кабинет нутрициолога · v1.0.0",
+    description:
+      "Приложение для врача-нутрициолога и его клиентов: дневник питания с базой из 120+ продуктов, расчёт калорий и БЖУ по формуле Миффлина-Сан Жеора, меню от врача на день или неделю, контроль веса с графиком динамики и чат с поддержкой фото блюд. Врач видит всех своих клиентов с любого устройства, realtime-обновления сообщений. Данные — на телефоне, синхронизация через Supabase по желанию.",
+    image: "/nutricia/icons/icon-512.png",
+    imageW: 512,
+    imageH: 512,
+    imageAlt: "Рацион: голубая иконка с вилкой и ложкой — приложение кабинета нутрициолога",
+    accent: "#0EA5E9",
+    accentHover: "#0284C7",
+    onAccent: "#FFFFFF",
+    tags: ["PWA · офлайн", "Без регистрации", "Дневник + меню + чат", "Realtime-синхронизация"],
+    primary: { label: "Открыть приложение", href: NT_WEB_URL, icon: "paw" },
+    downloads: [],
+    sourceLabel: "github.com/Raidopert/Nutricia-",
+    sourceHref: NT_REPO_URL,
+  },
+];
+
+function ProductCard({ p }: { p: Product }) {
+  const PrimaryIcon =
+    p.primary.icon === "gamepad" ? Gamepad2 : p.primary.icon === "paw" ? PawPrint : ExternalLink;
+  return (
+    <article
+      className="rps-panel rounded-2xl overflow-hidden flex flex-col pc-card"
+      style={{ "--pc": p.accent, "--pc-hover": p.accentHover } as CSSProperties}
+    >
+      <Image
+        src={p.image}
+        alt={p.imageAlt}
+        width={p.imageW}
+        height={p.imageH}
+        className="w-full aspect-video object-cover"
+      />
+      <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
+        <h3 className="text-xl sm:text-2xl font-bold" style={{ ...pixel, color: p.accent }}>
+          {p.title}
+        </h3>
+        <p className="text-sm font-bold text-[#F2E3CF]/90">{p.subtitle}</p>
+        <p className="text-sm text-[#F2E3CF]/85">{p.description}</p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          {p.tags.map((t) => (
+            <span key={t} className="pc-tag rounded-full bg-[#2a0923] px-2.5 py-1 text-[#F2E3CF]/85">
+              {t}
+            </span>
+          ))}
+        </div>
+        <div className="mt-auto pt-2 flex flex-col gap-2">
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={p.primary.href}
+              {...(p.primary.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="pc-primary inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-bold transition-colors"
+              style={{ color: p.onAccent }}
+            >
+              <PrimaryIcon className="size-4" aria-hidden />
+              {p.primary.label}
+            </a>
+            {p.downloads.map((d) => (
+              <a
+                key={d.label}
+                href={d.href}
+                className="pc-ghost inline-flex items-center gap-2 rounded-xl px-4 py-2.5 font-bold transition-colors"
+              >
+                <Download className="size-4" aria-hidden />
+                {d.label}
+              </a>
+            ))}
+          </div>
+          <p className="text-xs text-[#F2E3CF]/60">
+            Исходники: {""}
+            <a className="rps-a" href={p.sourceHref} target="_blank" rel="noopener noreferrer">
+              {p.sourceLabel}
+            </a>
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
 
 /** Пресс-кит: файлы лежат в public/studio/presskit/ */
 const PRESSKIT_DIR = "/studio/presskit";
@@ -174,6 +469,12 @@ export default function StudioPage() {
         .rps-float { animation: rps-float 5s ease-in-out infinite; }
         .rps-a { color: #F4D489; text-decoration: underline; text-underline-offset: 3px; }
         .rps-a:hover { color: #FFDF9E; }
+        /* Единая карточка продукта: акцентный цвет приходит CSS-переменной --pc */
+        .pc-primary { background: var(--pc); }
+        .pc-primary:hover { background: var(--pc-hover); }
+        .pc-ghost { border: 1px solid color-mix(in srgb, var(--pc) 55%, transparent); }
+        .pc-ghost:hover { background: color-mix(in srgb, var(--pc) 12%, transparent); }
+        .pc-tag { border: 1px solid color-mix(in srgb, var(--pc) 30%, transparent); }
       `}</style>
 
       {/* JSON-LD: данные о студии для Google/Яндекса */}
@@ -218,11 +519,11 @@ export default function StudioPage() {
             <Download className="size-5" aria-hidden />
           </a>
           <a
-            href={GAMES_URL}
+            href="#games"
             className="sm:ml-4 inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-3 py-2 text-sm font-bold transition-colors"
           >
             <Gamepad2 className="size-4" aria-hidden />
-            Играть
+            Проекты
           </a>
         </div>
       </header>
@@ -246,10 +547,10 @@ export default function StudioPage() {
               RAIDO PERT STUDIO
             </h1>
             <p className="max-w-2xl text-base sm:text-lg text-[#F2E3CF]/90">
-              Небольшая игровая студия двух котолюбов. Делаем 8-битные игры при
-              помощи ИИ — весело, кайфово и по-семейному. Наши игры помечены{" "}
-              <span className="font-bold text-[#E8B95C]">0+</span>: в них может
-              играть кто угодно.
+              Небольшая студия двух котолюбов. Делаем 8-битные игры и кошачьи
+              приложения при помощи ИИ — весело, кайфово и по-семейному. Все
+              проекты помечены <span className="font-bold text-[#E8B95C]">0+</span>:
+              в них может играть кто угодно.
             </p>
             <div className="flex flex-wrap justify-center gap-2 text-xs sm:text-sm">
               <span className="rps-panel rounded-full px-3 py-1.5 inline-flex items-center gap-1.5">
@@ -264,618 +565,171 @@ export default function StudioPage() {
             </div>
             <div className="flex flex-wrap justify-center gap-3 pt-2">
               <a
-                href={GAMES_URL}
+                href="#games"
                 className="inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-5 py-3 font-bold transition-colors"
               >
                 <Gamepad2 className="size-5" aria-hidden />
-                Играть в POPCORN PAWS
+                Смотреть проекты
               </a>
               <a
-                href="#games"
+                href="#download"
                 className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-5 py-3 font-bold transition-colors"
               >
-                Наши игры
+                <Download className="size-5" aria-hidden />
+                Все скачивания
               </a>
             </div>
           </div>
         </section>
 
-        {/* ИГРЫ */}
+        {/* ИГРЫ — все шесть игр в одинаковых карточках */}
         <section id="games" aria-labelledby="games-title" className="mx-auto max-w-5xl w-full px-4 py-14 scroll-mt-20">
           <h2 id="games-title" className="text-3xl sm:text-4xl font-bold rps-gold-text mb-2" style={pixel}>
             НАШИ ИГРЫ
           </h2>
           <p className="text-[#F2E3CF]/80 mb-8">
-            Несколько проектов идёт параллельно — начали с самого вкусного.
+            Шесть игр студии — у каждой есть онлайн-версия прямо в браузере,
+            у флагмана POPCORN PAWS ещё и установщики на ПК и Android. Под каждой
+            карточкой — кнопки запуска, скачивания и ссылка на исходники.
           </p>
 
-          <div className="grid gap-6 md:grid-cols-3">
-            {/* POPCORN PAWS */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col md:col-span-2">
-              <Image
-                src="/screenshots/desktop-1280x720.png"
-                alt="POPCORN PAWS: главное меню — живая куница NANA в комнате, логотип P.O.P."
-                width={1280}
-                height={720}
-                className="w-full h-auto"
-              />
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <h3 className="text-2xl font-bold text-[#E8B95C]" style={pixel}>
-                  POPCORN PAWS
-                </h3>
-                <p className="font-bold">«Кошачий попкорнный Беспредел» (Cat Popcorn Mayhem)</p>
-                <p className="text-[#F2E3CF]/85">
-                  8-битный рогалик-аркада про рыжих котиков, куницу и рассыпанный
-                  попкорн. Бесконечные уровни, боссы, сундучки с перками, мировая
-                  таблица лидеров и чиптюн, который ускоряется к концу уровня.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Рогалик-аркада", "PWA — ставится на телефон", "VK Mini App", "Windows и Android"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2">
-                  <a
-                    href={GAMES_URL}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Gamepad2 className="size-4" aria-hidden />
-                    Играть онлайн
-                  </a>
-                  <a
-                    href="#download"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Download className="size-4" aria-hidden />
-                    Скачать (ПК / Android)
-                  </a>
-                </div>
-              </div>
-            </article>
-
-            {/* КОТО-ЛУТ — слот «ПРОЕКТ №2» (игра статикой в public/koto-lut/) */}
-            <div className="flex flex-col gap-6">
-              <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-                <Image
-                  src="/koto-lut/card-1280x720.png"
-                  alt="Кото-Лут: кот Рыбец на троне, рыцарь-слуга и элитный враг на Солнечных Полях"
-                  width={1280}
-                  height={720}
-                  className="w-full h-auto"
-                />
-                <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                  <h3 className="text-2xl font-bold text-[#E8B95C]" style={pixel}>
-                    КОТО-ЛУТ
-                  </h3>
-                  <p className="font-bold">«Лут героя» — айдл-рейд и extract-гача</p>
-                  <p className="text-[#F2E3CF]/85">
-                    Бой идёт сам: рыцарь рубит мобов, а кот Рыбец даёт ауры и комментирует
-                    всё происходящее. Из боссов извлекаются духи-обереги с честными
-                    гарантиями, монеты уходят на барахолку Мурзика, альбом двора собирает
-                    коллекцию. Девять вкладок: арена, гача, колесо рыб, кузница и чиптюн.
-                  </p>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    {["Айдл-рейд", "Extract-гача", "Сейв локальный", "Браузерная · 0+"].map(
-                      (t) => (
-                        <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                          {t}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-3 mt-auto pt-2">
-                    <a
-                      href="/koto-lut/index.html"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-2.5 font-bold transition-colors"
-                    >
-                      <Gamepad2 className="size-4" aria-hidden />
-                      Играть онлайн
-                    </a>
-                    <a
-                      href="https://github.com/Raidopert/koto-lut"
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                    >
-                      <Github className="size-4" aria-hidden />
-                      Исходники
-                    </a>
-                  </div>
-                </div>
-              </article>
-
-              {/* СУНДУЧНЫЙ ВОР — Тёмное Фэнтези */}
-              <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-                <Image
-                  alt="Сундучный Вор: готический кликер-RPG — кликер воришки с демоническим луком и поле сундуков"
-                  src="/screenshots/chest-thief-01.png"
-                  width={1280}
-                  height={720}
-                  className="w-full h-auto"
-                />
-                <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                  <h3 className="text-2xl font-bold text-[#a855f7]" style={pixel}>
-                    СУНДУЧНЫЙ ВОР
-                  </h3>
-                  <p className="font-bold">«Тёмное Фэнтези» — готический кликер-RPG</p>
-                  <p className="text-[#F2E3CF]/85">
-                    Готический кликер-RPG в стиле Diablo и Bloodborne. Левой рукой
-                    герой душит чумного воришку демоническим луком — из него
-                    выпадают ключи. Ключами открываешь сундуки: десять видов, от
-                    гнилых деревянных до адских обсидиановых, и в каждом —
-                    случайный лут из тысячи предметов семи редкостей. Правой рукой
-                    герой автоматически рубит демонов в склепе, качается, открывает
-                    навыки и спускается по этажам подземелья. Крафт, сеты
-                    экипировки, престиж, достижения и дейлики — и всё работает
-                    офлайн.
-                  </p>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full bg-[#2a0923] border border-[#a855f7]/30 px-2.5 py-1">Кликер-RPG</span>
-                    <span className="rounded-full bg-[#2a0923] border border-[#a855f7]/30 px-2.5 py-1">Dark Fantasy</span>
-                    <span className="rounded-full bg-[#2a0923] border border-[#a855f7]/30 px-2.5 py-1">PWA — Android / iOS / ПК</span>
-                    <span className="rounded-full bg-[#2a0923] border border-[#a855f7]/30 px-2.5 py-1">Офлайн</span>
-                    <span className="rounded-full bg-[#2a0923] border border-[#a855f7]/30 px-2.5 py-1">1000 предметов · 7 редкостей</span>
-                  </div>
-                  <div className="flex flex-wrap gap-3 mt-auto pt-2">
-                    <a
-                      href="/chest-thief/"
-                      className="inline-flex items-center gap-2 rounded-xl bg-[#a855f7] hover:bg-[#9333ea] px-4 py-2.5 font-bold transition-colors"
-                    >
-                      <Gamepad2 className="size-4" aria-hidden />
-                      Играть онлайн
-                    </a>
-                    <a
-                      href="https://github.com/Raidopert/chest-thief-game"
-                      className="inline-flex items-center gap-2 rounded-xl border border-[#a855f7]/60 hover:bg-[#a855f7]/10 px-4 py-2.5 font-bold transition-colors"
-                    >
-                      <Github className="size-4" aria-hidden />
-                      Исходники
-                    </a>
-                  </div>
-                </div>
-              </article>
-            </div>
-
-            {/* ТИХАЯ ДОЛИНА — 3D-тамагочи (игра статикой в public/dolina/) */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-              <div className="flex items-center gap-4 p-5 sm:p-6 pb-0">
-                <Image
-                  src="/dolina/icon-512.png"
-                  alt="Тихая долина: 3D-зверёк в лесной поляне"
-                  width={96}
-                  height={96}
-                  className="rounded-xl"
-                />
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-[#9ccf6e]" style={pixel}>
-                    ТИХАЯ ДОЛИНА
-                  </h3>
-                  <p className="text-sm font-bold text-[#F2E3CF]/90">3D-тамагочи о лесном зверьке</p>
-                </div>
-              </div>
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <p className="text-[#F2E3CF]/85">
-                  Спокойный 3D-тамагочи одной рукой: тапай, корми, гуляй. Куница,
-                  кот, лис, заяц или ёж живёт своей жизнью — дышит, спит, бродит
-                  по локациям и стареет от котёнка до старика. Меняются сезоны и
-                  погода, день и ночь идут по реальному времени. Работает офлайн.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["3D-тамагочи", "5 зверей", "Сезоны и погода", "PWA офлайн"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#2a0923] border border-[#9ccf6e]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2">
-                  <a
-                    href="/dolina/"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#9ccf6e] hover:bg-[#7db552] px-4 py-2.5 font-bold transition-colors text-[#2a0923]"
-                  >
-                    <Gamepad2 className="size-4" aria-hidden />
-                    Играть онлайн
-                  </a>
-                  <a
-                    href="https://github.com/Raidopert/Zabotlivy"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#9ccf6e]/60 hover:bg-[#9ccf6e]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Github className="size-4" aria-hidden />
-                    Исходники
-                  </a>
-                </div>
-              </div>
-            </article>
-
-            {/* BALACLAVA RAVE — ритм-игра (игра статикой в public/balaclava-rave/) */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-              <div className="flex items-center gap-4 p-5 sm:p-6 pb-0">
-                <Image
-                  src="/balaclava-rave/icon-512.png"
-                  alt="Balaclava Rave: неоновая балаклава на ритм-дорожках"
-                  width={96}
-                  height={96}
-                  className="rounded-xl"
-                />
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-bold text-[#e879f9]" style={pixel}>
-                    BALACLAVA RAVE
-                  </h3>
-                  <p className="text-sm font-bold text-[#F2E3CF]/90">Ритм-игра лондонского андеграунда</p>
-                </div>
-              </div>
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <p className="text-[#F2E3CF]/85">
-                  Неон, балаклава и барабанные мелодии. Три дорожки — бас,
-                  мелодия, перкуссия — под классику, чиптюн и драм-энд-бейс:
-                  жги на клавиатуре, геймпаде или тапом по экрану. Музыка
-                  синтезируется прямо в браузере — ни одного аудиофайла.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Ритм-игра", "Web Audio — синтез вживую", "Геймпад + тач", "Браузерная · 0+"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#2a0923] border border-[#e879f9]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2">
-                  <a
-                    href="/balaclava-rave/"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#e879f9] hover:bg-[#d656db] px-4 py-2.5 font-bold transition-colors text-[#2a0923]"
-                  >
-                    <Gamepad2 className="size-4" aria-hidden />
-                    Играть онлайн
-                  </a>
-                  <a
-                    href="https://github.com/Raidopert/BalaclavaRave"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#e879f9]/60 hover:bg-[#e879f9]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Github className="size-4" aria-hidden />
-                    Исходники
-                  </a>
-                </div>
-              </div>
-            </article>
-
-            {/* FOODSTORATOR TD — tower defense (статический экспорт в public/foodstorator/) */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-              <Image
-                src="/foodstorator/screenshot-menu.png"
-                alt="FOODSTORATOR TD: меню tower defense про здоровую и вредную еду"
-                width={1400}
-                height={900}
-                className="w-full h-auto"
-              />
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <h3 className="text-xl sm:text-2xl font-bold text-[#a3e635]" style={pixel}>
-                  FOODSTORATOR TD
-                </h3>
-                <p className="text-sm font-bold text-[#F2E3CF]/90">Tower defense про еду</p>
-                <p className="text-[#F2E3CF]/85">
-                  Вредная еда — чипсы, кола, фри — едет по дороге к огромному
-                  открытому рту, а на пути стоят башни из здоровой еды:
-                  брокколи-пушки, морковные снайперы и чили-огнемёты. Шесть
-                  башен с уникальными механиками, девять видов джанк-фуда,
-                  20 волн с боссами и бесконечный режим.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Tower Defense", "6 башен · 9 врагов", "20 волн + бесконечный", "Векторная графика"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#2a0923] border border-[#a3e635]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2 items-center">
-                  <a
-                    href="/foodstorator/"
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#a3e635] hover:bg-[#84cc16] px-4 py-2.5 font-bold transition-colors text-[#2a0923]"
-                  >
-                    <Gamepad2 className="size-4" aria-hidden />
-                    Играть онлайн
-                  </a>
-                  <a
-                    href="https://github.com/Raidopert/FOODSTORATOR"
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#a3e635]/60 hover:bg-[#a3e635]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Github className="size-4" aria-hidden />
-                    Исходники
-                  </a>
-                </div>
-              </div>
-            </article>
-
-            {/* KATE LEOPARD — мягкое похудение (веб-версия в public/kate-leopard/) */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-              <Image
-                src="/kate-leopard/icons/icon-512.png"
-                alt="Kate Leopard: пушистый розовый леопард-маскот приложения для мягкого похудения"
-                width={512}
-                height={512}
-                className="w-full h-auto"
-              />
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <h3 className="text-xl sm:text-2xl font-bold text-[#FF8FBF]" style={pixel}>
-                  KATE LEOPARD
-                </h3>
-                <p className="text-sm font-bold text-[#F2E3CF]/90">
-                  Мягкое похудение 🐾 · прототип v0.5
-                </p>
-                <p className="text-[#F2E3CF]/85">
-                  Розовый леопард, кошачьи лапки и золотые блёстки: милое
-                  приложение, где вес объясняют гормонами и водой, а не стыдят
-                  за еду. Дневник без калорий, «Хочу съесть» с заменами, шаги,
-                  вода, марафоны и ПУШИСТЫЕ кнопки. Подростковый режим 13–17 —
-                  без дефицитов; серьёзные решения о весе — с врачом.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["PWA · офлайн", "Без регистрации", "Данные только на телефоне", "Teen-режим 13–17"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#2a0923] border border-[#FF8FBF]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2 items-center">
-                  <a
-                    href={KL_WEB_URL}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#FF8FBF] hover:bg-[#EF6FA5] px-4 py-2.5 font-bold transition-colors text-[#2a0923]"
-                  >
-                    <PawPrint className="size-4" aria-hidden />
-                    Открыть приложение
-                  </a>
-                  <a
-                    href={KL_REPO_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#FF8FBF]/60 hover:bg-[#FF8FBF]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Github className="size-4" aria-hidden />
-                    Исходники
-                  </a>
-                </div>
-              </div>
-            </article>
-
-            {/* РАЦИОН — кабинет нутрициолога (веб-версия в public/nutricia/) */}
-            <article className="rps-panel rounded-2xl overflow-hidden flex flex-col">
-              <Image
-                src="/nutricia/icons/icon-512.png"
-                alt="Рацион: голубая иконка с вилкой и ложкой — приложение кабинета нутрициолога"
-                width={512}
-                height={512}
-                className="w-full h-auto"
-              />
-              <div className="p-5 sm:p-6 flex flex-col gap-3 flex-1">
-                <h3 className="text-xl sm:text-2xl font-bold text-[#0EA5E9]" style={pixel}>
-                  РАЦИОН
-                </h3>
-                <p className="text-sm font-bold text-[#F2E3CF]/90">
-                  Кабинет нутрициолога 🍽️ · v1.0.0
-                </p>
-                <p className="text-[#F2E3CF]/85">
-                  Приложение для врача-нутрициолога и его клиентов: дневник
-                  питания с базой из 120+ продуктов, расчёт калорий и БЖУ по
-                  формуле Миффлина-Сан Жеора, меню от врача на день или неделю,
-                  контроль веса с графиком динамики и чат с поддержкой фото
-                  блюд. Врач видит всех своих клиентов с любого устройства,
-                  realtime-обновления сообщений. Данные — на телефоне,
-                  синхронизация через Supabase по желанию.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["PWA · офлайн", "Без регистрации", "Дневник + меню + чат", "Realtime-синхронизация"].map(
-                    (t) => (
-                      <span key={t} className="rounded-full bg-[#0c1e2a] border border-[#0EA5E9]/30 px-2.5 py-1">
-                        {t}
-                      </span>
-                    )
-                  )}
-                </div>
-                <div className="flex flex-wrap gap-3 mt-auto pt-2 items-center">
-                  <a
-                    href={NT_WEB_URL}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#0EA5E9] hover:bg-[#0284C7] px-4 py-2.5 font-bold transition-colors text-white"
-                  >
-                    <Heart className="size-4" aria-hidden />
-                    Открыть приложение
-                  </a>
-                  <a
-                    href={NT_REPO_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#0EA5E9]/60 hover:bg-[#0EA5E9]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Github className="size-4" aria-hidden />
-                    Исходники
-                  </a>
-                </div>
-              </div>
-            </article>
+          <div className="grid gap-6 md:grid-cols-3 items-stretch">
+            {GAMES.map((p) => (
+              <ProductCard key={p.id} p={p} />
+            ))}
           </div>
         </section>
 
-        {/* СКАЧАТЬ */}
+        {/* СКАЧАТЬ — общий хаб установщиков всех проектов студии */}
         <section id="download" aria-labelledby="download-title" className="border-y border-[#E8B95C]/20 bg-[#2a0923]/60 scroll-mt-20">
           <div className="mx-auto max-w-5xl w-full px-4 py-14">
             <h2 id="download-title" className="text-3xl sm:text-4xl font-bold rps-gold-text mb-2" style={pixel}>
               СКАЧАТЬ
             </h2>
             <p className="text-[#F2E3CF]/80 mb-8">
-              POPCORN PAWS v{GAME_VERSION} — на компьютер и на телефон.
-              Кнопки качают файлы напрямую из актуального релиза GitHub —
-              искать в блоке «Assets» не нужно. Онлайн-версия всегда свежая
-              (v{GAME_VERSION}); установщики — того же релиза v0.0.84.
+              Установщики всех проектов студии — прямые ссылки из актуальных
+              релизов GitHub, без поиска по блоку «Assets». Онлайн-версии на
+              карточках выше всегда свежие.
             </p>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* ПК — Windows */}
-              <article className="rps-panel rounded-2xl p-6 flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="rounded-xl bg-[#2a0923] border border-[#E8B95C]/40 p-2.5">
-                    <Monitor className="size-6 text-[#E8B95C]" aria-hidden />
-                  </span>
-                  <h3 className="text-xl font-bold text-[#E8B95C]" style={pixel}>
-                    НА КОМПЬЮТЕР
-                  </h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              {/* POPCORN PAWS v0.0.84 */}
+              <article className="rps-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <Image
+                  src="/boot/logo-kitten-v1.jpg"
+                  alt="Эмблема Raido Pert Studio — рыжий котёнок в короне с попкорном"
+                  width={44}
+                  height={44}
+                  className="rounded-xl border border-[#E8B95C]/40 shrink-0"
+                />
+                <div className="flex-1 min-w-0 text-center sm:text-left">
+                  <p className="font-bold text-[#E8B95C]">
+                    POPCORN PAWS <span className="text-xs font-normal text-[#F2E3CF]/60">· v{GAME_VERSION}</span>
+                  </p>
+                  <p className="text-sm text-[#F2E3CF]/75">Рогалик-аркада · Windows и Android</p>
                 </div>
-                <p className="text-[#F2E3CF]/85">
-                  Установщик .exe для Windows: ярлык на рабочем столе, игра
-                  работает офлайн, без браузера.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Windows 10/11 · 64-бит", ".exe · ~134 МБ", "Офлайн"].map((t) => (
-                    <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                      {t}
-                    </span>
-                  ))}
+                <div className="shrink-0 flex flex-wrap justify-center gap-2">
+                  <a href={EXE_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .exe
+                  </a>
+                  <a href={APK_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .apk
+                  </a>
+                  <a href={GAMES_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Gamepad2 className="size-4" aria-hidden /> Играть
+                  </a>
                 </div>
-                <a
-                  href={EXE_URL}
-                  className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-3 font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  Скачать для ПК (.exe)
-                </a>
-                <p className="text-xs text-[#F2E3CF]/60">
-                  Если Windows покажет синее окно SmartScreen — «Подробнее» →
-                  «Выполнить в любом случае». Так бывает у новых независимых
-                  игр без платной подписи кода.
-                </p>
               </article>
 
-              {/* Телефон — Android */}
-              <article className="rps-panel rounded-2xl p-6 flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="rounded-xl bg-[#2a0923] border border-[#E8B95C]/40 p-2.5">
-                    <Smartphone className="size-6 text-[#E8B95C]" aria-hidden />
-                  </span>
-                  <h3 className="text-xl font-bold text-[#E8B95C]" style={pixel}>
-                    НА ТЕЛЕФОН
-                  </h3>
+              {/* CATSCRIBBLES v0.1.0 */}
+              <article className="rps-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <Image
+                  src="/catscribbles/icon-192.png"
+                  alt="Иконка CatScribbles — неоновая закорючка"
+                  width={44}
+                  height={44}
+                  className="rounded-xl border border-[#E8B95C]/40 shrink-0"
+                />
+                <div className="flex-1 min-w-0 text-center sm:text-left">
+                  <p className="font-bold text-[#E8B95C]">
+                    CATSCRIBBLES <span className="text-xs font-normal text-[#F2E3CF]/60">· v0.1.0</span>
+                  </p>
+                  <p className="text-sm text-[#F2E3CF]/75">P2P-доска для рисования · Windows и Android</p>
                 </div>
-                <p className="text-[#F2E3CF]/85">
-                  Установщик .apk для Android: игра всегда под рукой, рекорды
-                  сохраняются на устройстве.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Android 8.0+", ".apk · ~54 МБ", "Офлайн", "Без разрешений"].map((t) => (
-                    <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                      {t}
-                    </span>
-                  ))}
+                <div className="shrink-0 flex flex-wrap justify-center gap-2">
+                  <a href={CS_EXE_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .exe
+                  </a>
+                  <a href={CS_APK_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .apk
+                  </a>
+                  <a href={CS_WEB_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <ExternalLink className="size-4" aria-hidden /> Открыть
+                  </a>
                 </div>
-                <a
-                  href={APK_URL}
-                  className="mt-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-3 font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  Скачать для Android (.apk)
-                </a>
-                <p className="text-xs text-[#F2E3CF]/60">
-                  Android спросит «разрешить установку из этого источника» —
-                  это нормально для .apk не из магазина. Приложение без
-                  единого разрешения: не ходит в сеть и ничего не читает.
-                </p>
+              </article>
+
+              {/* MUZSTUDIO v0.1.0 */}
+              <article className="rps-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <Image
+                  src="/muz-studia/icon-192.png"
+                  alt="Иконка МузСтудии — пять цветных полос эквалайзера"
+                  width={44}
+                  height={44}
+                  className="rounded-xl border border-[#E8B95C]/40 shrink-0"
+                />
+                <div className="flex-1 min-w-0 text-center sm:text-left">
+                  <p className="font-bold text-[#E8B95C]">
+                    MUZSTUDIO <span className="text-xs font-normal text-[#F2E3CF]/60">· v0.1.0</span>
+                  </p>
+                  <p className="text-sm text-[#F2E3CF]/75">Мини-студия треков · Windows и Android</p>
+                </div>
+                <div className="shrink-0 flex flex-wrap justify-center gap-2">
+                  <a href={MS_EXE_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .exe
+                  </a>
+                  <a href={MS_APK_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .apk
+                  </a>
+                  <a href={MS_WEB_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <ExternalLink className="size-4" aria-hidden /> Открыть
+                  </a>
+                </div>
+              </article>
+
+              {/* KATE LEOPARD v0.5 */}
+              <article className="rps-panel rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+                <Image
+                  src="/kate-leopard/icons/icon-192.png"
+                  alt="Иконка Kate Leopard — пушистый розовый леопард"
+                  width={44}
+                  height={44}
+                  className="rounded-xl border border-[#E8B95C]/40 shrink-0"
+                />
+                <div className="flex-1 min-w-0 text-center sm:text-left">
+                  <p className="font-bold text-[#E8B95C]">
+                    KATE LEOPARD <span className="text-xs font-normal text-[#F2E3CF]/60">· v0.5</span>
+                  </p>
+                  <p className="text-sm text-[#F2E3CF]/75">Мягкое похудение · архив приложения</p>
+                </div>
+                <div className="shrink-0 flex flex-wrap justify-center gap-2">
+                  <a href={KL_ZIP_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <Download className="size-4" aria-hidden /> .zip
+                  </a>
+                  <a href={KL_WEB_URL} className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors">
+                    <PawPrint className="size-4" aria-hidden /> Открыть
+                  </a>
+                </div>
               </article>
             </div>
 
-            {/* Онлайн / PWA — без установки */}
-            <div className="rps-panel rounded-2xl mt-6 p-5 flex flex-col sm:flex-row items-center gap-4">
-              <Gamepad2 className="size-7 text-[#E8B95C] shrink-0" aria-hidden />
-              <p className="text-[#F2E3CF]/85 flex-1 text-center sm:text-left">
-                <span className="font-bold text-[#E8B95C]">Не хотите ничего скачивать?</span>{" "}
-                Играйте прямо в браузере. А на телефоне можно «Добавить на главный
-                экран» — получится значок, как у обычного приложения (PWA).
-              </p>
-              <a
-                href={GAMES_URL}
-                className="shrink-0 inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-              >
-                Играть онлайн
-              </a>
-            </div>
-
-            {/* CatScribbles — вторая программа студии, тоже с установщиками */}
-            <div className="rps-panel rounded-2xl mt-6 p-5 flex flex-col sm:flex-row items-center gap-4">
-              <Image
-                src="/catscribbles/icon-192.png"
-                alt="Иконка CatScribbles — неоновая закорючка"
-                width={44}
-                height={44}
-                className="rounded-xl border border-[#E8B95C]/40 shrink-0"
-              />
-              <p className="text-[#F2E3CF]/85 flex-1 text-center sm:text-left">
-                <span className="font-bold text-[#E8B95C]">CatScribbles (КошачьиЗакорючки)</span>{" "}
-                — P2P доска для совместного рисования. Установщики тоже есть:
-                Windows и Android, плюс веб-версия без установки.
-              </p>
-              <div className="shrink-0 flex flex-wrap justify-center gap-2">
-                <a
-                  href={CS_EXE_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  .exe
-                </a>
-                <a
-                  href={CS_APK_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  .apk
-                </a>
-                <a
-                  href={CS_WEB_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <ExternalLink className="size-4" aria-hidden />
-                  Открыть
-                </a>
-              </div>
-            </div>
-
-            {/* МузСтудия — третья программа студии, тоже с установщиками */}
-            <div className="rps-panel rounded-2xl mt-6 p-5 flex flex-col sm:flex-row items-center gap-4">
-              <Image
-                src="/muz-studia/icon-192.png"
-                alt="Иконка МузСтудии — пять цветных полос эквалайзера на тёмном фоне"
-                width={44}
-                height={44}
-                className="rounded-xl border border-[#E8B95C]/40 shrink-0"
-              />
-              <p className="text-[#F2E3CF]/85 flex-1 text-center sm:text-left">
-                <span className="font-bold text-[#E8B95C]">МузСтудия (MUZSTUDIO)</span>{" "}
-                — мини-студия для записи треков на пяти дорожках. Установщики
-                тоже есть: Windows и Android, а на iPhone — веб-версия без
-                установки.
-              </p>
-              <div className="shrink-0 flex flex-wrap justify-center gap-2">
-                <a
-                  href={MS_EXE_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  .exe
-                </a>
-                <a
-                  href={MS_APK_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <Download className="size-4" aria-hidden />
-                  .apk
-                </a>
-                <a
-                  href={MS_WEB_URL}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
-                >
-                  <ExternalLink className="size-4" aria-hidden />
-                  Открыть
-                </a>
-              </div>
-            </div>
+            <p className="text-xs text-[#F2E3CF]/60 mt-6">
+              Если Windows покажет синее окно SmartScreen — «Подробнее» →
+              «Выполнить в любом случае»: так бывает у новых независимых игр без
+              платной подписи кода. Android спросит «разрешить установку из этого
+              источника» — это нормально для .apk не из магазина. Все установщики
+              студии — без единого разрешения, без рекламы и без сети.
+            </p>
 
             {/* Kate Leopard — веб-приложение (прототип) */}
             <div className="rps-panel rounded-2xl mt-6 p-5 flex flex-col sm:flex-row items-center gap-4">
@@ -1057,191 +911,21 @@ export default function StudioPage() {
           </div>
         </section>
 
-        {/* ПРОГРАММЫ — приложения студии (не игры) */}
+        {/* ПРОГРАММЫ — приложения студии (не игры), те же единые карточки */}
         <section id="programs" aria-labelledby="programs-title" className="border-y border-[#E8B95C]/20 bg-[#2a0923]/60 scroll-mt-20">
           <div className="mx-auto max-w-5xl w-full px-4 py-14">
             <h2 id="programs-title" className="text-3xl sm:text-4xl font-bold rps-gold-text mb-2" style={pixel}>
               ПРОГРАММЫ
             </h2>
             <p className="text-[#F2E3CF]/80 mb-8">
-              Не только игры — небольшие кошачьи приложения студии.
+              Не только игры — кошачьи приложения студии: веб-версия в браузере
+              и установщики, где они есть. Карточки в том же формате, что и у игр.
             </p>
 
-            <div className="grid gap-6 md:grid-cols-2">
-              {/* CATSCRIBBLES */}
-              <article className="rps-panel rounded-2xl p-6 flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Image
-                    src="/catscribbles/icon-192.png"
-                    alt="Иконка CatScribbles — неоновая закорючка-спираль на тёмном фоне"
-                    width={48}
-                    height={48}
-                    className="rounded-2xl border border-[#E8B95C]/40 shrink-0"
-                  />
-                  <div className="flex flex-col">
-                    <h3 className="text-2xl font-bold text-[#E8B95C]" style={pixel}>
-                      CATSCRIBBLES
-                    </h3>
-                    <span className="text-xs text-[#F2E3CF]/60">КошачьиЗакорючки · v0.1.0</span>
-                  </div>
-                </div>
-                <p className="text-[#F2E3CF]/85">
-                  P2P-доска для совместного рисования в реальном времени: один
-                  создаёт комнату, второй входит по коду, ссылке или QR — и оба
-                  рисуют одновременно или по очереди. Без регистрации и без
-                  сервера — комнаты эфемерные, штрихи идут напрямую между
-                  устройствами.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Приложение", "P2P · WebRTC", "До 8 участников", "Релиз v0.1.0"].map((t) => (
-                    <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-                <div className="mt-auto pt-2 flex flex-wrap gap-2">
-                  <a
-                    href={CS_WEB_URL}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <ExternalLink className="size-4" aria-hidden />
-                    Открыть веб-версию
-                  </a>
-                  <a
-                    href={CS_EXE_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Download className="size-4" aria-hidden />
-                    Windows (.exe)
-                  </a>
-                  <a
-                    href={CS_APK_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Download className="size-4" aria-hidden />
-                    Android (.apk)
-                  </a>
-                </div>
-                <p className="text-xs text-[#F2E3CF]/60">
-                  Репозиторий и исходники:{" "}
-                  <a className="rps-a" href={CS_REPO_URL} target="_blank" rel="noopener noreferrer">
-                    github.com/Raidopert/catscribbles
-                  </a>
-                  {" · "}
-                  <a className="rps-a" href={CS_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                    все релизы
-                  </a>
-                </p>
-              </article>
-
-              {/* MUZSTUDIO */}
-              <article className="rps-panel rounded-2xl p-6 flex flex-col gap-3">
-                <div className="flex items-center gap-3">
-                  <Image
-                    src="/muz-studia/icon-192.png"
-                    alt="Иконка МузСтудии — пять цветных полос эквалайзера на тёмном фоне"
-                    width={48}
-                    height={48}
-                    className="rounded-2xl border border-[#E8B95C]/40 shrink-0"
-                  />
-                  <div className="flex flex-col">
-                    <h3 className="text-2xl font-bold text-[#E8B95C]" style={pixel}>
-                      MUZSTUDIO
-                    </h3>
-                    <span className="text-xs text-[#F2E3CF]/60">МузСтудия · v0.1.0</span>
-                  </div>
-                </div>
-                <p className="text-[#F2E3CF]/85">
-                  Мини-студия в кармане: запиши голос, добавь музыку файлом с
-                  устройства и собери трек на пяти дорожках — перетаскивай блоки
-                  с автопрокруткой и прилипанием, обрезай за края, растягивай за
-                  угол ◢ (скорость 0.25×–4×), двигай тон на ±12 полутонов, жми
-                  плей. Готовый трек сохраняется в WAV одной кнопкой, а проект
-                  автосохраняется на устройстве. Полностью офлайн: записи
-                  остаются на устройстве, без регистрации и облаков.
-                </p>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  {["Приложение", "Офлайн", "5 дорожек", "Windows · Android · Web", "Релиз v0.1.0"].map((t) => (
-                    <span key={t} className="rounded-full bg-[#2a0923] border border-[#E8B95C]/30 px-2.5 py-1">
-                      {t}
-                    </span>
-                  ))}
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="rounded-xl border border-[#E8B95C]/30 overflow-hidden">
-                    <Image
-                      src="/muz-studia/screenshots/editor-1280x720.png"
-                      alt="МузСтудия — редактор с блоками на пяти дорожках, тёмная тема"
-                      width={640}
-                      height={360}
-                      className="w-full h-auto"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[#E8B95C]/30 overflow-hidden">
-                    <Image
-                      src="/muz-studia/screenshots/block-modal-1280x720.png"
-                      alt="МузСтудия — настройки блока: название, дорожка, громкость, тон"
-                      width={640}
-                      height={360}
-                      className="w-full h-auto"
-                    />
-                  </div>
-                  <div className="rounded-xl border border-[#E8B95C]/30 overflow-hidden aspect-video">
-                    <Image
-                      src="/muz-studia/screenshots/editor-mobile-720x1280.png"
-                      alt="МузСтудия — мобильный вид редактора"
-                      width={360}
-                      height={640}
-                      className="w-full h-full object-cover object-top"
-                    />
-                  </div>
-                </div>
-                <div className="mt-auto pt-2 flex flex-wrap gap-2">
-                  <a
-                    href={MS_WEB_URL}
-                    className="inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <ExternalLink className="size-4" aria-hidden />
-                    Открыть веб-версию
-                  </a>
-                  <a
-                    href={MS_EXE_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Download className="size-4" aria-hidden />
-                    Windows (.exe)
-                  </a>
-                  <a
-                    href={MS_APK_URL}
-                    className="inline-flex items-center gap-2 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-4 py-2.5 font-bold transition-colors"
-                  >
-                    <Download className="size-4" aria-hidden />
-                    Android (.apk)
-                  </a>
-                </div>
-                <p className="text-xs text-[#F2E3CF]/60">
-                  Как пользоваться: нажми «Запись» — браузер спросит доступ к
-                  микрофону, и после отсчёта «4-3-2-1» записанный блок появится
-                  на дорожке «Голос». Кнопка «С устройства» добавит mp3 или wav
-                  с телефона. Тяни блоки мышкой или пальцем (у края экрана лента
-                  сама прокручивается), белые риски — обрезка краёв, белый
-                  уголок ◢ — растягивание звука (меняются темп и тон, как на
-                  кассете), двойной тап — мгновенная копия. В «Настройках
-                  блока» — громкость, тон ±12 полутонов и скорость. «Сохранить
-                  трек» соберёт всё в один WAV — можно сразу делиться. Проект
-                  сам сохраняется: закрывай и открывай смело.
-                </p>
-                <p className="text-xs text-[#F2E3CF]/60">
-                  Репозиторий и исходники:{" "}
-                  <a className="rps-a" href={MS_REPO_URL} target="_blank" rel="noopener noreferrer">
-                    github.com/Raidopert/E_qua_lizer
-                  </a>
-                  {" · "}
-                  <a className="rps-a" href={MS_RELEASES_URL} target="_blank" rel="noopener noreferrer">
-                    все релизы
-                  </a>
-                </p>
-              </article>
+            <div className="grid gap-6 md:grid-cols-2 items-stretch">
+              {APPS.map((p) => (
+                <ProductCard key={p.id} p={p} />
+              ))}
 
               {/* Плейсхолдер под следующие программы */}
               <article className="rps-panel rounded-2xl border-dashed p-6 flex flex-col items-center justify-center gap-3 text-center min-h-[180px]">
