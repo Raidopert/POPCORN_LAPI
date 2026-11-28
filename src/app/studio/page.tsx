@@ -589,7 +589,7 @@ export default function StudioPage() {
           </h2>
           <p className="text-[#F2E3CF]/80 mb-8">
             Шесть игр студии — у каждой есть онлайн-версия прямо в браузере,
-            у флагмана POPCORN PAWS ещё и установщики на ПК и Android. Под каждой
+            у POPCORN PAWS есть ещё и установщики на ПК и Android. Под каждой
             карточкой — кнопки запуска, скачивания и ссылка на исходники.
           </p>
 
@@ -848,6 +848,32 @@ export default function StudioPage() {
               <div className="shrink-0 flex flex-wrap justify-center gap-2">
                 <a
                   href="/koto-lut/index.html"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
+                >
+                  <ExternalLink className="size-4" aria-hidden />
+                  Открыть
+                </a>
+              </div>
+            </div>
+
+            {/* Рацион — веб-приложение */}
+            <div className="rps-panel rounded-2xl mt-6 p-5 flex flex-col sm:flex-row items-center gap-4">
+              <Image
+                src="/nutricia/icons/icon-192.png"
+                alt="Иконка Рацион — вилка и ложка"
+                width={44}
+                height={44}
+                className="rounded-xl border border-[#E8B95C]/40 shrink-0"
+              />
+              <p className="text-[#F2E3CF]/85 flex-1 text-center sm:text-left">
+                <span className="font-bold text-[#E8B95C]">РАЦИОН</span>{" "}
+                — кабинет нутрициолога: дневник питания, расчёт калорий и БЖУ,
+                меню от врача и чат с фото блюд. PWA, работает офлайн.
+                Веб-версия.
+              </p>
+              <div className="shrink-0 flex flex-wrap justify-center gap-2">
+                <a
+                  href={NT_WEB_URL}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-[#E8B95C]/60 hover:bg-[#E8B95C]/10 px-3 py-2 text-sm font-bold transition-colors"
                 >
                   <ExternalLink className="size-4" aria-hidden />
