@@ -1,0 +1,171 @@
+# ============================================================
+# POPCORN PAWS — автосборка установщиков (Windows .exe + Android .apk)
+# Raido Pert Studio
+#
+# Запуск:
+#   • вручную: Actions → «Установщики» → Run workflow (версия — из version.ts)
+#   • автоматически: пуш тега v* (например v0.0.85)
+#
+# Что делает:
+#   1) собирает офлайн-статику игры (scripts/build-offline.sh);
+#   2) упаковывает Electron win32-x64 в каталог PopcornPaws и
+#      собирает NSIS-установщик (desktop/installer.nsi — пути и версия
+#      подставляются sed'ом);
+#   3) собирает и подписывает APK по рецепту android/README.md
+#      (aapt2 + javac + d8 + zipalign + apksigner из Android SDK раннера);
+#   4) создаёт GitHub Release v<версия> и прикладывает оба файла
+#      (имена совпадают со ссылками на лендинге):
+#      POPCORN-PAWS-Setup-<версия>.exe и POPCORN-PAWS-<версия>.apk
+# ============================================================
+
+name: Установщики (exe + apk)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write # создание релиза и загрузка файлов
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    env:
+      # Пароли подписи — публичны (репо публичное, ключ в repo):
+      # см. android/README.md. Храним здесь, чтобы не светить в логах команд.
+      KS_PASS: popcornpaws2026
+
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Bun (статический экспорт игры)
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: JDK 21 (d8 и apksigner)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # ---- Определяем версию из src/lib/game/version.ts ----
+      - name: Версия
+        id: ver
+        run: |
+          V=$(grep -oP "GAME_VERSION = '\K[0-9.]+" src/lib/game/version.ts)
+          CODE=$(echo "$V" | awk -F. '{print $NF}')
+          echo "version=$V"  >> "$GITHUB_OUTPUT"
+          echo "code=$CODE"  >> "$GITHUB_OUTPUT"
+          echo "Версия игры: $V (versionCode $CODE)"
+
+      # ---- 1. Офлайн-статика игры ----
+      - name: Офлайн-статика (build-offline.sh)
+        env:
+          DATABASE_URL: "file:./prisma/db/custom.db"
+        run: |
+          bun install --frozen-lockfile || bun install
+          bash scripts/build-offline.sh
+
+      # ---- 2. Windows .exe (Electron + NSIS) ----
+      - name: Electron win32-x64
+        run: |
+          mkdir -p desktop-build/win-unpacked/PopcornPaws
+          curl -sSL -o electron.zip \
+            https://github.com/electron/electron/releases/download/v33.0.2/electron-v33.0.2-win32-x64.zip
+          unzip -q electron.zip -d desktop-build/win-unpacked/PopcornPaws
+          mv desktop-build/win-unpacked/PopcornPaws/electron.exe \
+             desktop-build/win-unpacked/PopcornPaws/PopcornPaws.exe
+
+      - name: Сложить приложение (main.js + офлайн-статика)
+        run: |
+          APP=desktop-build/win-unpacked/PopcornPaws/resources/app
+          mkdir -p "$APP"
+          cp desktop/app-electron/main.js "$APP/"
+          # версия в манифесте приложения = версия игры
+          sed "s/\"version\": *\"[^\"]*\"/\"version\": \"${{ steps.ver.outputs.version }}\"/" \
+            desktop/app-electron/package.json > "$APP/package.json"
+          cp -r desktop-build/web "$APP/web"
+
+      - name: NSIS-установщик
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq nsis
+          V="${{ steps.ver.outputs.version }}"
+          # подставляем рабочие пути и актуальную версию вместо песочных/0.0.75
+          sed -e "s|/home/z/my-project|$PWD|g" -e "s/0\.0\.75/$V/g" \
+            desktop/installer.nsi > desktop-build/installer-ci.nsi
+          # poppler-зависимость не нужна; собираем
+          makensis desktop-build/installer-ci.nsi
+          ls -lh desktop-build/*.exe
+
+      # ---- 3. Android .apk ----
+      - name: Android SDK (build-tools 34 + platform 34)
+        run: |
+          if [ ! -d "$ANDROID_HOME/build-tools/34.0.0" ]; then
+            yes | sdkmanager "build-tools;34.0.0" >/dev/null
+          fi
+          if [ ! -f "$ANDROID_HOME/platforms/android-34/android.jar" ]; then
+            yes | sdkmanager "platforms;android-34" >/dev/null
+          fi
+
+      - name: Сборка APK
+        run: |
+          set -euo pipefail
+          V="${{ steps.ver.outputs.version }}"
+          CODE="${{ steps.ver.outputs.code }}"
+          TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          AJ="$ANDROID_HOME/platforms/android-34/android.jar"
+          mkdir -p android-build/assets && cp -r desktop-build/web/* android-build/assets/
+          "$TOOLS/aapt2" compile --dir android/res -o android-build/res.zip
+          "$TOOLS/aapt2" link -o android-build/base-unsigned.apk -I "$AJ" \
+            --manifest android/AndroidManifest.xml \
+            -A android-build/assets --min-sdk-version 24 --target-sdk-version 34 \
+            --version-code "$CODE" --version-name "$V" --auto-add-overlay android-build/res.zip
+          mkdir -p android-build/obj
+          javac -nowarn -source 11 -target 11 -cp "$AJ" \
+            -d android-build/obj $(find android/java -name '*.java')
+          mkdir -p android-build/dex
+          "$TOOLS/d8" --release --lib "$AJ" --min-api 24 \
+            --output android-build/dex $(find android-build/obj -name '*.class')
+          python3 -c "import zipfile; z=zipfile.ZipFile('android-build/base-unsigned.apk','a'); z.write('android-build/dex/classes.dex','classes.dex',compress_type=zipfile.ZIP_DEFLATED); z.close()"
+          "$TOOLS/zipalign" -f 4 android-build/base-unsigned.apk android-build/base-aligned.apk
+          "$TOOLS/apksigner" sign --ks android/keystore/popcorn-release.jks \
+            --ks-key-alias popcorn --ks-pass "pass:$KS_PASS" --key-pass "pass:$KS_PASS" \
+            --out "android-build/POPCORN-PAWS-$V.apk" android-build/base-aligned.apk
+          "$TOOLS/apksigner" verify --print-certs "android-build/POPCORN-PAWS-$V.apk"
+
+      # ---- 4. Релиз ----
+      - name: Релиз с установщиками
+        env:
+          GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          TAG="v$V"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Релиз $TAG уже существует — досыпаем файлы"
+          else
+            gh release create "$TAG" \
+              --title "POPCORN PAWS v$V" \
+              --notes "Установщики Windows (.exe) и Android (.apk), собраны автоматически из офлайн-статики версии $V." \
+              --latest
+          fi
+          gh release upload "$TAG" \
+            "desktop-build/POPCORN-PAWS-Setup-$V.exe" \
+            "android-build/POPCORN-PAWS-$V.apk" \
+            --clobber
+
+      # ---- 5. Артефакты (страховка, если релиз не нужен) ----
+      - name: Артефакты
+        uses: actions/upload-artifact@v4
+        with:
+          name: installers
+          path: |
+            desktop-build/POPCORN-PAWS-Setup-*.exe
+            android-build/POPCORN-PAWS-*.apk
+          retention-days: 14
