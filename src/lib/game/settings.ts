@@ -6,6 +6,7 @@
  */
 
 import { detectLang, type Lang } from './i18n'
+import { saveGet, saveSet } from './storage'
 
 export type Difficulty = 'easy' | 'normal' | 'hard'
 export type Quality = 'low' | 'medium' | 'high'
@@ -287,7 +288,7 @@ export function parseSettingsRaw(raw: string): GameSettings {
 /** Прочитать настройки из localStorage (первый запуск определяет язык браузера) */
 export function loadSettings(): GameSettings {
   if (typeof window === 'undefined') return { ...DEFAULT_SETTINGS }
-  const raw = window.localStorage.getItem(SETTINGS_KEY)
+  const raw = saveGet(SETTINGS_KEY)
   if (raw) return parseSettingsRaw(raw)
   // Нет сохранённых настроек — определяем язык интерфейса по браузеру
   return { ...parseSettingsRaw(raw ?? ''), lang: detectLang() }
@@ -297,7 +298,7 @@ export function loadSettings(): GameSettings {
 export function saveSettings(s: GameSettings): void {
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(s))
+    saveSet(SETTINGS_KEY, JSON.stringify(s))
     window.dispatchEvent(new Event(SETTINGS_EVENT))
   } catch {
     /* переполнение приватного режима — игнорируем */

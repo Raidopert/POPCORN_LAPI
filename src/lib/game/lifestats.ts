@@ -6,7 +6,12 @@
  * Пишет лениво: изменения копятся в памяти и сбрасываются на диск
  * не чаще раза в 1.5 секунды (или принудительно flushLife()),
  * чтобы частые события (каждое зёрнышко) не дёргали localStorage.
+ *
+ * 0.0.85: хранится в области игрока (saveGet/saveSet) — у каждого
+ * VK-аккаунта свой сейв, у сайта свой.
  */
+
+import { saveGet, saveSet } from './storage'
 
 export interface LifeStats {
   /** Зёрен сдано в стаканчик за всё время */
@@ -130,7 +135,7 @@ export function getLife(): LifeStats {
   if (cache) return cache
   if (typeof window === 'undefined') return { ...DEFAULT_LIFE }
   try {
-    cache = parseLife(window.localStorage.getItem(LIFE_KEY))
+    cache = parseLife(saveGet(LIFE_KEY))
   } catch {
     cache = { ...DEFAULT_LIFE }
   }
@@ -173,10 +178,17 @@ function scheduleFlush(): void {
 /** Сбросить накопленное на диск (по таймеру, при уходе со страницы) */
 export function flushLife(): void {
   if (!dirty || !cache || typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(LIFE_KEY, JSON.stringify(cache))
-  } catch {
-    /* приватный режим — молча */
-  }
+  saveSet(LIFE_KEY, JSON.stringify(cache))
+  dirty = false
+}
+
+/**
+ * Выбросить кэш памяти и перечитать хранилище (0.0.85): после
+ * восстановления сейва из облака/кода счётчики должны подняться
+ * с диска заново. НЕ пишет на диск — ожидающие правки осознанно
+ * отбрасываются: состояние на диске уже обновлено извне.
+ */
+export function reloadLife(): void {
+  cache = null
   dirty = false
 }

@@ -27,10 +27,11 @@
  * Ачивки инвентаря (0.0.54) считаются по everHad (все 11 лут-предметов)
  * и счётчикам sold/recycled (обмены 3→1); легендарка на лапке — по слотам.
  *
- * Хранится в localStorage одним JSON-объектом; изменения бродкастятся
+ * Хранится в области игрока одним JSON-объектом; изменения бродкастятся
  * событием INVENTORY_EVENT (useSyncExternalStore в UI).
  */
 
+import { saveGet, saveSet } from './storage'
 import { getMarketSnapshot, isArtifactId, type ArtifactId } from './market'
 import type { BossKind } from './engine'
 import { LOOT_EXTRA_DEFS, LOOT_EXTRA_NEXT, LOOT_TRAILS, SET_DEFS, type LootSet } from './loot-catalog'
@@ -615,7 +616,7 @@ export const isRarity = (v: unknown): v is Rarity =>
 export function loadInventory(): InventoryState {
   if (typeof window === 'undefined') return { ...DEFAULT_INVENTORY, items: [], everHad: [], arts: [] }
   try {
-    const raw = window.localStorage.getItem(INVENTORY_KEY)
+    const raw = saveGet(INVENTORY_KEY)
     if (!raw) return { ...DEFAULT_INVENTORY, items: [], everHad: [], arts: [] }
     const o = JSON.parse(raw) as Record<string, unknown>
     const items: InvItem[] = []
@@ -701,6 +702,11 @@ export function getInventorySnapshot(): InventoryState {
   return snapshotCache
 }
 
+/** Выбросить кэш (0.0.85): перечитать сейв после восстановления из облака/кода */
+export function reloadInventory(): void {
+  snapshotCache = null
+}
+
 /** Подписка на изменения инвентаря */
 export function subscribeInventory(cb: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
@@ -712,7 +718,7 @@ function saveInventory(s: InventoryState): void {
   snapshotCache = s
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(INVENTORY_KEY, JSON.stringify(s))
+    saveSet(INVENTORY_KEY, JSON.stringify(s))
     window.dispatchEvent(new Event(INVENTORY_EVENT))
   } catch {
     /* приватный режим — игнорируем */

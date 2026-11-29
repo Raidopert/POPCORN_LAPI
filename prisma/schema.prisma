@@ -143,3 +143,16 @@ model KotoRun {
 
   @@index([device, status])
 }
+
+/**
+ * Облачный сейв VK-игрока (0.0.85): один VK-аккаунт = один сейв.
+ * Хранится на сервере и переживает чистку вебвью и смену устройства.
+ * payload — снапшот всех ключей сохранения (JSON-строка с полем ts),
+ * ts — время последней локальной правки: LWW, побеждает более свежая.
+ */
+model PlayerSave {
+  vkId      Int      @id
+  payload   String
+  ts        DateTime
+  updatedAt DateTime @updatedAt
+}

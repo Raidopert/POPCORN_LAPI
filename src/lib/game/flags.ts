@@ -10,6 +10,8 @@
  *   if (isFlagOn('dailies')) render <DailyOverlay/>
  */
 
+import { saveGet, saveSet } from './storage'
+
 export type GameFlag =
   | 'varieties'      // виды попкорна из popcorn-varieties.ts в спавне
   | 'roomModifiers'  // модификаторы комнат из rooms-future.ts
@@ -47,7 +49,7 @@ export const FLAG_LABELS: Record<GameFlag, string> = {
 export function readFlags(): Record<GameFlag, boolean> {
   if (typeof window === 'undefined') return { ...DEFAULTS }
   try {
-    const raw = window.localStorage.getItem(KEY)
+    const raw = saveGet(KEY)
     return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Record<GameFlag, boolean>>) } : { ...DEFAULTS }
   } catch {
     return { ...DEFAULTS }
@@ -62,7 +64,7 @@ export function setFlag(flag: GameFlag, on: boolean): void {
   if (typeof window === 'undefined') return
   try {
     const next = { ...readFlags(), [flag]: on }
-    window.localStorage.setItem(KEY, JSON.stringify(next))
+    saveSet(KEY, JSON.stringify(next))
     window.dispatchEvent(new CustomEvent('popcorn-flags-update'))
   } catch {
     // приватный режим — флаг просто не сохранится

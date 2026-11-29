@@ -13,8 +13,11 @@
  * (путешествия) за зерном, алмазами и особым лутом: таймер идёт в
  * реальном времени, даже когда игра закрыта.
  *
- * Хранится в localStorage одним JSON-объектом.
+ * Хранится в области игрока одним JSON-объектом (0.0.85: свой сейв
+ * у каждого VK-аккаунта и у сайта).
  */
+
+import { saveGet, saveSet } from './storage'
 
 /** Идентификатор путешествия */
 export type TripId = 't10' | 't30' | 't60' | 't180' | 't360' | 't720'
@@ -441,11 +444,11 @@ export function levelsToNext(s: MartenState): number {
   return Math.max(0, levelsLeft)
 }
 
-/** Прочитать состояние из localStorage (без него — нули; старые сейвы мигрируют) */
+/** Прочитать состояние из области игрока (без него — нули; старые сейвы мигрируют) */
 export function loadMarten(): MartenState {
   if (typeof window === 'undefined') return { ...DEFAULT_MARTEN, ownedBoots: ['none'], ownedHats: ['none'], ownedBags: ['none'] }
   try {
-    const raw = window.localStorage.getItem(MARTEN_KEY)
+    const raw = saveGet(MARTEN_KEY)
     if (!raw) return { ...DEFAULT_MARTEN, ownedBoots: ['none'], ownedHats: ['none'], ownedBags: ['none'] }
     const o = JSON.parse(raw) as Record<string, unknown>
     const ownedBoots = Array.isArray(o.ownedBoots)
@@ -510,6 +513,11 @@ export function getMartenSnapshot(): MartenState {
   return snapshotCache
 }
 
+/** Выбросить кэш (0.0.85): перечитать сейв после восстановления из облака/кода */
+export function reloadMarten(): void {
+  snapshotCache = null
+}
+
 /** Подписка на изменения роста куницы */
 export function subscribeMarten(cb: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
@@ -521,7 +529,7 @@ export function saveMarten(s: MartenState): void {
   snapshotCache = s
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(MARTEN_KEY, JSON.stringify(s))
+    saveSet(MARTEN_KEY, JSON.stringify(s))
     window.dispatchEvent(new Event(MARTEN_EVENT))
   } catch {
     /* переполнение приватного режима — игнорируем */

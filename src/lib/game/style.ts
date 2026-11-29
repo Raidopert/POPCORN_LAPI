@@ -17,6 +17,7 @@
 
 import { spendGrains } from './market'
 import { charLevel, getTotalXp } from './meta'
+import { saveGet, saveSet } from './storage'
 
 /* ════════════════ Каталог ════════════════ */
 
@@ -184,7 +185,7 @@ function dedupe<T>(list: unknown, is: (v: unknown) => v is T, fallback: T[]): T[
 export function loadStyle(): StyleState {
   if (typeof window === 'undefined') return DEFAULT_STYLE
   try {
-    const raw = window.localStorage.getItem(STYLE_KEY)
+    const raw = saveGet(STYLE_KEY)
     if (!raw) return DEFAULT_STYLE
     const o = JSON.parse(raw) as Record<string, unknown>
     const owned = (o.owned ?? {}) as Record<string, unknown>
@@ -210,6 +211,11 @@ export function getStyleSnapshot(): StyleState {
   return styleCache
 }
 
+/** Выбросить кэш (0.0.85): перечитать сейв после восстановления из облака/кода */
+export function reloadStyle(): void {
+  styleCache = null
+}
+
 export function subscribeStyle(cb: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
   window.addEventListener(STORE_EVENT, cb)
@@ -220,7 +226,7 @@ export function saveStyle(s: StyleState): void {
   styleCache = s
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(STYLE_KEY, JSON.stringify(s))
+    saveSet(STYLE_KEY, JSON.stringify(s))
     window.dispatchEvent(new Event(STORE_EVENT))
   } catch {
     /* приватный режим — игнорируем */

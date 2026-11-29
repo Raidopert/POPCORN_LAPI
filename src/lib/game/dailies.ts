@@ -25,6 +25,7 @@ import {
 } from './inventory'
 import { setLifeHook, type LifeStats } from './lifestats'
 import { getMartenSnapshot, subscribeMarten } from './marten'
+import { saveGet, saveSet } from './storage'
 
 /* ════════════════ Типы ════════════════ */
 
@@ -72,11 +73,16 @@ function saveDaily(state: DailyState): void {
   if (typeof window === 'undefined') return
   cache = state
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(state))
+    saveSet(KEY, JSON.stringify(state))
     window.dispatchEvent(new CustomEvent(STORE_EVENT))
   } catch {
     // приватный режим — день просто не сохранится
   }
+}
+
+/** Выбросить кэш памяти (0.0.85): перечитать сейв после восстановления из облака */
+export function reloadDailies(): void {
+  cache = null
 }
 
 /** Локальная дата 'YYYY-MM-DD' (как у игрока на устройстве) */
@@ -201,7 +207,7 @@ export function getDailies(): DailyState {
      иначе прогресс дня терялся бы после каждой перезагрузки страницы */
   let raw: DailyState | null = null
   try {
-    raw = JSON.parse(window.localStorage.getItem(KEY) ?? 'null') as DailyState | null
+    raw = JSON.parse(saveGet(KEY) ?? 'null') as DailyState | null
   } catch {
     raw = null
   }
@@ -224,7 +230,7 @@ export function getDailies(): DailyState {
   }
   cache = next
   try {
-    window.localStorage.setItem(KEY, JSON.stringify(next))
+    saveSet(KEY, JSON.stringify(next))
     window.dispatchEvent(new CustomEvent(STORE_EVENT))
   } catch {
     // приватный режим — день просто не сохранится

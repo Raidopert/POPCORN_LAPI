@@ -8,9 +8,12 @@
  *    (очки попкорна + бонус за каждый пройденный этап). Уровень никогда
  *    не уменьшается — это чистый показатель стажа охотника.
  *
- * Хранится в localStorage; изменения бродкастятся тем же событием,
+ * Хранится в области игрока (storage.ts, 0.0.85): у каждого VK-аккаунта
+ * свой сейв, у сайта свой; изменения бродкастятся тем же событием,
  * что и остальной магазин, чтобы UI обновлялся мгновенно.
  */
+
+import { saveGet, saveSet } from './storage'
 
 const COINS_KEY = 'popcorn-coins'
 const TOTAL_KEY = 'popcorn-totalxp'
@@ -21,22 +24,13 @@ export const XP_BANK_KEY = 'popcorn-xp'
 const STORE_EVENT = 'popcorn-store-update'
 
 function readNum(key: string): number {
-  if (typeof window === 'undefined') return 0
-  try {
-    return Math.max(0, Math.floor(Number(window.localStorage.getItem(key)) || 0))
-  } catch {
-    return 0
-  }
+  const n = Number(saveGet(key))
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0
 }
 
 function writeNum(key: string, value: number): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(key, String(Math.max(0, Math.floor(value))))
-    window.dispatchEvent(new Event(STORE_EVENT))
-  } catch {
-    /* приватный режим — игнорируем */
-  }
+  saveSet(key, String(Math.max(0, Math.floor(value))))
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(STORE_EVENT))
 }
 
 /* ================= монетки 🪙 ================= */
@@ -70,11 +64,11 @@ export function migrateXpBank(): void {
         экономике) делим на 2.5 — купленное остаётся, но прогрессия снова
         ощущается --- */
     const MIG2_KEY = 'popcorn-xp-mig25'
-    if (window.localStorage.getItem(MIG2_KEY) !== '1') {
-      window.localStorage.setItem(MIG2_KEY, '1')
+    if (saveGet(MIG2_KEY) !== '1') {
+      saveSet(MIG2_KEY, '1')
       for (const key of [TOTAL_KEY, XP_BANK_KEY]) {
-        const v = Math.max(0, Math.floor(Number(window.localStorage.getItem(key)) || 0))
-        window.localStorage.setItem(key, String(Math.floor(v / 2.5)))
+        const v = readNum(key)
+        saveSet(key, String(Math.floor(v / 2.5)))
       }
       window.dispatchEvent(new Event(STORE_EVENT))
     }
@@ -83,20 +77,18 @@ export function migrateXpBank(): void {
         накопленный в прежней экономике, делим на 10 — купленное остаётся,
         а мелкий запас не даёт выкупить лавку в первый день --- */
     const MIG3_KEY = 'popcorn-coins-mig28'
-    if (window.localStorage.getItem(MIG3_KEY) !== '1') {
-      window.localStorage.setItem(MIG3_KEY, '1')
-      const v = Math.max(0, Math.floor(Number(window.localStorage.getItem(COINS_KEY)) || 0))
-      window.localStorage.setItem(COINS_KEY, String(Math.floor(v / 10)))
+    if (saveGet(MIG3_KEY) !== '1') {
+      saveSet(MIG3_KEY, '1')
+      saveSet(COINS_KEY, String(Math.floor(readNum(COINS_KEY) / 10)))
       window.dispatchEvent(new Event(STORE_EVENT))
     }
-    if (window.localStorage.getItem(XP_MIG_KEY) === '1') {
+    if (saveGet(XP_MIG_KEY) === '1') {
       xpMigrated = true
       return
     }
-    window.localStorage.setItem(XP_MIG_KEY, '1')
+    saveSet(XP_MIG_KEY, '1')
     for (const key of [TOTAL_KEY, XP_BANK_KEY]) {
-      const v = Math.max(0, Math.floor(Number(window.localStorage.getItem(key)) || 0))
-      window.localStorage.setItem(key, String(Math.floor(v / 10)))
+      saveSet(key, String(Math.floor(readNum(key) / 10)))
     }
     window.dispatchEvent(new Event(STORE_EVENT))
     /* v0.0.59: флаг «миграция выполнена» ставится только ПОСЛЕ успеха —
@@ -105,6 +97,15 @@ export function migrateXpBank(): void {
   } catch {
     /* приватный режим — не беда; миграция повторится при следующем вызове */
   }
+}
+
+/**
+ * Сбросить флаг «миграции выполнены» (0.0.85): после восстановления сейва
+ * из облака может приехать состояние СТАРОЙ версии — экономические
+ * миграции обязаны пройти по нему заново (флаги миграций лежат в сейве).
+ */
+export function resetXpMigration(): void {
+  xpMigrated = false
 }
 
 export function getTotalXp(): number {

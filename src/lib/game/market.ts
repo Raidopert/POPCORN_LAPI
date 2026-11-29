@@ -12,9 +12,12 @@
  * туда-сюда гонять валюту невыгодно. Артефакты — постоянные усиления
  * за алмазы (экономические множители), покупаются один раз.
  *
- * Хранится в localStorage одним JSON-объектом; изменения бродкастятся
+ * Хранится в области игрока одним JSON-объектом (0.0.85: свой сейв у
+ * каждого VK-аккаунта и у сайта); изменения бродкастятся
  * событием MARKET_EVENT (useSyncExternalStore в UI).
  */
+
+import { saveGet, saveSet } from './storage'
 
 /* ════════════════ Валюты и курсы ════════════════ */
 
@@ -91,11 +94,11 @@ export const DEFAULT_MARKET: MarketState = {
   grains: 0,
 }
 
-/** Прочитать состояние рынка из localStorage (старые сейвы мигрируют) */
+/** Прочитать состояние рынка из области игрока (старые сейвы мигрируют) */
 export function loadMarket(): MarketState {
   if (typeof window === 'undefined') return { ...DEFAULT_MARKET, artifacts: [] }
   try {
-    const raw = window.localStorage.getItem(MARKET_KEY)
+    const raw = saveGet(MARKET_KEY)
     if (!raw) return { ...DEFAULT_MARKET, artifacts: [] }
     const o = JSON.parse(raw) as Record<string, unknown>
     const artifacts = Array.isArray(o.artifacts) ? (o.artifacts.filter(isArtifactId) as ArtifactId[]) : []
@@ -117,6 +120,11 @@ export function getMarketSnapshot(): MarketState {
   return snapshotCache
 }
 
+/** Выбросить кэш (0.0.85): перечитать сейв после восстановления из облака/кода */
+export function reloadMarket(): void {
+  snapshotCache = null
+}
+
 /** Подписка на изменения рынка */
 export function subscribeMarket(cb: () => void): () => void {
   if (typeof window === 'undefined') return () => {}
@@ -128,7 +136,7 @@ export function saveMarket(s: MarketState): void {
   snapshotCache = s
   if (typeof window === 'undefined') return
   try {
-    window.localStorage.setItem(MARKET_KEY, JSON.stringify(s))
+    saveSet(MARKET_KEY, JSON.stringify(s))
     window.dispatchEvent(new Event(MARKET_EVENT))
   } catch {
     /* приватный режим — игнорируем */

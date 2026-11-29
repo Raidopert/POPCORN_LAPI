@@ -34,6 +34,7 @@
  */
 
 import { charLevel, getTotalXp } from './meta'
+import { saveGet, saveSet } from './storage'
 
 export type TreeId =
   | 'harvest'
@@ -178,11 +179,11 @@ export function canBuy(id: TreeId, state: TreeState, totalXp: number): TreeBuyEr
 /** Купить узел за 1 очко: пишет localStorage и бродкастит событие магазина */
 export function buyNode(id: TreeId): TreeState | null {
   if (typeof window === 'undefined') return null
-  const state = parseTreeRaw(window.localStorage.getItem(TREE_KEY))
+  const state = parseTreeRaw(saveGet(TREE_KEY))
   if (canBuy(id, state, getTotalXp()) !== 'ok') return null
   const next: TreeState = { ...state, [id]: (state[id] ?? 0) + 1 }
   try {
-    window.localStorage.setItem(TREE_KEY, JSON.stringify(next))
+    saveSet(TREE_KEY, JSON.stringify(next))
     window.dispatchEvent(new Event(STORE_EVENT))
   } catch {
     /* приватный режим — игнорируем */

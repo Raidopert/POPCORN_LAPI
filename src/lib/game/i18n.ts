@@ -84,6 +84,9 @@ export const T: Record<string, Row> = {
   'menu.paws': ['ЛАПКИ', 'PAWS', 'PFOTEN', 'PATITAS'],
   'menu.ach': ['АЧИВКИ', 'AWARDS', 'ERFOLGE', 'LOGROS'],
   'menu.creators': ['СОЗДАТЕЛИ', 'CREDITS', 'AUTOREN', 'CREDITOS'],
+  /* 0.0.85: строка авторов с донатом прямо на первом экране */
+  'menu.authors': ['АВТОРЫ', 'AUTHORS', 'AUTOREN', 'AUTORES'],
+  'menu.support': ['ПОДДЕРЖАТЬ ♥', 'SUPPORT ♥', 'UNTERSTÜTZEN ♥', 'APOYAR ♥'],
   'menu.settings': ['НАСТРОЙКИ', 'SETTINGS', 'EINSTELLUNGEN', 'AJUSTES'],
   'menu.install': ['УСТАНОВИТЬ ИГРУ', 'INSTALL GAME', 'SPIEL INSTALLIEREN', 'INSTALAR JUEGO'],
   /* Экран установки: нативный диалог Chrome/Android/ПК или ручная инструкция iOS */
@@ -2208,6 +2211,13 @@ export const T: Record<string, Row> = {
     '👇 ¡Elige un cofre!',
   ],
   'chest.chest': ['СУНДУК', 'CHEST', 'TRUHE', 'COFRE'],
+  /* 0.0.85: подсказка под раскрытым перком — новенький сразу понимает срок действия */
+  'chest.perkDur': [
+    'Действует до конца забега',
+    'Lasts until the run ends',
+    'Gilt bis zum Ende des Laufs',
+    'Dura hasta el fin de la partida',
+  ],
   'chest.openN': ['Открыть сундучок {{n}}', 'Open chest {{n}}', 'Truhe {{n}} öffnen', 'Abrir cofre {{n}}'],
   'chest.quotaInfo': [
     'Уровень {{n}}: норма {{q}} 🍿 за {{s}} сек',
@@ -3405,6 +3415,50 @@ export const T: Record<string, Row> = {
     'That does not look like a save code — paste the whole thing',
     'Das sieht nicht nach einem Spielstand aus — füge ihn komplett ein',
     'Eso no parece un código de guardado: pégalo completo',
+  ],
+  /* 0.0.85: облако сейва — у каждого VK-аккаунта свой сейв, у сайта свой */
+  'set.save.cloudVk': [
+    'Облако ВКонтакте · id {{id}}',
+    'VK cloud · id {{id}}',
+    'VK-Cloud · id {{id}}',
+    'Nube de VK · id {{id}}',
+  ],
+  'set.save.cloudWeb': [
+    'Сохранение живёт в этом браузере',
+    'Saves live in this browser',
+    'Spielstand lebt in diesem Browser',
+    'El guardado vive en este navegador',
+  ],
+  'set.save.cloudSync': ['Синхронизировать', 'Sync now', 'Synchronisieren', 'Sincronizar'],
+  'set.save.cloudLoad': [
+    'проверяем облако…',
+    'checking the cloud…',
+    'Cloud wird geprüft…',
+    'comprobando la nube…',
+  ],
+  'set.save.cloudOk': [
+    'сохранено',
+    'synced',
+    'gespeichert',
+    'sincronizado',
+  ],
+  'set.save.cloudRestored': [
+    'прогресс восстановлен',
+    'progress restored',
+    'Fortschritt wiederhergestellt',
+    'progreso restaurado',
+  ],
+  'set.save.cloudKept': [
+    'в облаке свежее',
+    'cloud is newer',
+    'Cloud ist neuer',
+    'la nube está más actualizada',
+  ],
+  'set.save.cloudFail': [
+    'облако недоступно — сохранено локально',
+    'cloud unavailable — saved locally',
+    'Cloud nicht erreichbar — lokal gespeichert',
+    'nube no disponible: guardado local',
   ],
   'stats.h': ['ч', 'h', 'Std', 'h'],
   'stats.m': ['м', 'm', 'Min', 'min'],

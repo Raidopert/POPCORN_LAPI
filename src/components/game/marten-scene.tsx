@@ -19,7 +19,7 @@
  *    автокликером быстрее ~6 тапов в секунду.
  *
  * Один rAF-цикл, dt капается до 50 мс, пауза рендера при document.hidden,
- * DPR-масштабирование (кап 2) через ResizeObserver, полная очистка в cleanup.
+ * DPR-масштабирование (кап 3) через ResizeObserver, полная очистка в cleanup.
  */
 
 import { useEffect, useRef } from 'react'
@@ -111,8 +111,8 @@ const pickColor = (arr: string[], i: number): string => arr[i % arr.length] ?? '
 /* ── геометрия куницы по стадии роста ── */
 
 const stageNorm = (stage: number): number => clamp(stage, 0, 6) / 6
-/** масштаб зверя: 0.55 (котёнок) … 1.15 (взрослая куница) */
-const martenScale = (stage: number): number => 0.55 + 0.1 * clamp(stage, 0, 6)
+/** масштаб зверя: 0.62 (котёнок) … 1.31 (взрослая куница) */
+const martenScale = (stage: number): number => 0.62 + 0.115 * clamp(stage, 0, 6) // 0.62..1.31 — NANA крупнее в меню (0.0.85)
 /** длина корпуса в локальных единицах (растёт со стадией) */
 const bodyLenOf = (stage: number): number => 88 + 34 * stageNorm(stage)
 
@@ -239,7 +239,7 @@ export default function MartenScene({
       const rect = canvas.getBoundingClientRect()
       const nw = Math.max(1, Math.round(rect.width))
       const nh = Math.max(1, Math.round(rect.height))
-      const ndpr = Math.min(window.devicePixelRatio || 1, 2) // кап DPR = 2
+      const ndpr = Math.min(window.devicePixelRatio || 1, 3) // кап DPR = 3 — резче рисовка на современных телефонах (0.0.85)
       if (nw === w && nh === h && ndpr === dpr) return
       w = nw
       h = nh
@@ -1114,7 +1114,7 @@ export default function MartenScene({
 
     /** Пухлое 3-лепестковое облачко: белое с жёлтой тенью */
     const drawKernel = (k: Kernel): void => {
-      const sc = 0.9 + prand(k.seed) * 0.3
+      const sc = 1.05 + prand(k.seed) * 0.35 // зёрна чуть крупнее — пропорция к новой, более крупной NANA (0.0.85)
       ctx.save()
       ctx.translate(k.x, k.y)
       ctx.rotate(k.rot)

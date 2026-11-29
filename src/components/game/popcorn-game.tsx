@@ -272,6 +272,24 @@ import {
 import { GAME_VERSION_LABEL } from '@/lib/game/version'
 /* VK BRIDGE (0.0.71): init/ViewHide/реклама/подпись — правила VK 2.2.1/2.2.5/4.2.1/1.2.2 */
 import { getVKSignedParams, initVK, isVKEnv, onVKViewVisibility, showRewardedAd } from '@/lib/game/vk'
+/* 0.0.85: области игроков + облачный сейв VK (сейв каждого VK id свой) */
+import {
+  saveBulkWrite,
+  saveEntries,
+  saveGet,
+  saveRemove,
+  saveSet,
+  saveSetLocalTs,
+} from '@/lib/game/storage'
+import {
+  cloudKind,
+  cloudLastSync,
+  cloudStatus,
+  cloudVkId,
+  CLOUD_STATUS_EVENT,
+  initCloudSave,
+  syncCloudNow,
+} from '@/lib/game/cloud-save'
 import { unlockNamesForRange, type LevelUnlock } from '@/lib/game/unlocks'
 import { tFor, LANGS, LOCALES, type Lang, type TranslateFn } from '@/lib/game/i18n'
 import {
@@ -431,14 +449,14 @@ let runSnapCache: RunSnap | null | undefined = undefined
 function readRunSnap(): RunSnap | null {
   if (runSnapCache !== undefined) return runSnapCache
   try {
-    const raw = window.localStorage.getItem(RUN_SNAP_KEY)
+    const raw = saveGet(RUN_SNAP_KEY)
     if (raw) {
       const snap = JSON.parse(raw) as RunSnap
       if (snap && snap.lvl >= 1 && Date.now() - snap.ts < 6 * 60 * 60 * 1000) {
         runSnapCache = snap
         return snap
       }
-      window.localStorage.removeItem(RUN_SNAP_KEY)
+      saveRemove(RUN_SNAP_KEY)
     }
   } catch {
     /* битый снапшот — тихо забываем */
@@ -449,11 +467,7 @@ function readRunSnap(): RunSnap | null {
 
 /** Сбросить снапшот забега (забег закончился / начался новый) */
 function clearRunSnap(): void {
-  try {
-    window.localStorage.removeItem(RUN_SNAP_KEY)
-  } catch {
-    /* пусто */
-  }
+  saveRemove(RUN_SNAP_KEY)
   runSnapCache = undefined
   window.dispatchEvent(new Event(STORE_EVENT))
 }
@@ -462,17 +476,22 @@ const TUT_KEYS = ['tut.1', 'tut.2', 'tut.3', 'tut.4', 'tut.5'] as const
 /** Анонимный id устройства для мирового лидерборда (ник — не идентификатор) */
 const DEVICE_KEY = 'popcorn-device'
 
-/** deviceId из localStorage: создаётся один раз, живёт на устройстве */
+/** deviceId: живёт на УСТРОЙСТВЕ вне областей игроков (дедупликация
+    мировой статистики — визиты/уникальные игроки). В VK оставляем
+    общий: смена его рвала бы привязку ников мирового лидерборда.
+    Написан через ls-алиас специально: ниже по файлу все прочие
+    обращения к localStorage уходят в области игроков (saveGet). */
 function getDeviceId(): string {
   try {
-    let d = window.localStorage.getItem(DEVICE_KEY)
+    const ls = window.localStorage
+    let d = ls.getItem(DEVICE_KEY)
     if (!d) {
       const rnd =
         typeof crypto !== 'undefined' && 'randomUUID' in crypto
           ? crypto.randomUUID()
           : `d${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`
       d = rnd.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 48)
-      window.localStorage.setItem(DEVICE_KEY, d)
+      ls.setItem(DEVICE_KEY, d)
     }
     return d
   } catch {
@@ -508,18 +527,14 @@ function subscribeStore(onChange: () => void): () => void {
 function useStoredValue(key: string, fallback: string): [string, (v: string) => void] {
   const value = useSyncExternalStore(
     subscribeStore,
-    () => window.localStorage.getItem(key) ?? fallback,
+    () => saveGet(key) ?? fallback,
     () => fallback,
   )
   const setValue = useCallback(
     (v: string) => {
       /* v0.0.59: приватный режим браузера кидает QuotaExceeded — раньше ронял
-         колбэк движка, теперь пишем в память молча */
-      try {
-        window.localStorage.setItem(key, v)
-      } catch {
-        /* приватный режим — не беда */
-      }
+         колбэк движка, теперь пишем в память молча (saveSet молчит сам) */
+      saveSet(key, v)
       window.dispatchEvent(new Event(STORE_EVENT))
     },
     [key],
@@ -532,7 +547,7 @@ let settingsCacheRaw: string | null = null
 let settingsCache: GameSettings = DEFAULT_SETTINGS
 
 function snapshotSettings(): GameSettings {
-  const raw = window.localStorage.getItem(SETTINGS_KEY)
+  const raw = saveGet(SETTINGS_KEY)
   if (raw !== settingsCacheRaw) {
     settingsCacheRaw = raw
     settingsCache = parseSettingsRaw(raw ?? '')
@@ -5190,6 +5205,66 @@ function StatsLine({ icon, label, value }: { icon: string; label: string; value:
   )
 }
 
+/** Строка статуса сохранения (0.0.85): у VK-игрока — облако с его id
+    и кнопкой ручной синхронизации, на сайте — честное «живёт в браузере».
+    Подписка на CLOUD_STATUS_EVENT — статус обновляется живьём. */
+function CloudSaveLine({ t }: { t: TranslateFn }) {
+  const read = useCallback(
+    () => ({
+      kind: cloudKind(),
+      status: cloudStatus(),
+      sync: cloudLastSync(),
+      id: cloudVkId(),
+    }),
+    [],
+  )
+  const [st, setSt] = useState(read)
+  useEffect(() => {
+    const upd = () => setSt(read())
+    window.addEventListener(CLOUD_STATUS_EVENT, upd)
+    return () => window.removeEventListener(CLOUD_STATUS_EVENT, upd)
+  }, [read])
+  if (st.kind !== 'vk') {
+    return (
+      <p className="font-ui text-[11px] font-semibold leading-snug text-[#a97c50]">
+        ☁ {t('set.save.cloudWeb')}
+      </p>
+    )
+  }
+  const stateText =
+    st.status === 'off' || st.sync === 'off'
+      ? t('set.save.cloudFail')
+      : st.status === 'loading'
+        ? t('set.save.cloudLoad')
+        : st.sync === 'restored'
+          ? t('set.save.cloudRestored')
+          : st.sync === 'stored'
+            ? t('set.save.cloudOk')
+            : st.sync === 'kept'
+              ? t('set.save.cloudKept')
+              : st.sync === 'fail'
+                ? t('set.save.cloudFail')
+                : t('set.save.cloudLoad')
+  return (
+    <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-[#e3cba4] bg-white px-3 py-2">
+      <p className="min-w-0 flex-1 font-ui text-[11px] font-semibold leading-snug text-[#a97c50]">
+        ☁ {t('set.save.cloudVk', { id: String(st.id ?? '') })} ·{' '}
+        <span className={st.sync === 'fail' ? 'text-[#B33A26]' : 'text-[#3e7a44]'}>{stateText}</span>
+      </p>
+      <button
+        type="button"
+        onClick={() => syncCloudNow()}
+        disabled={st.status !== 'ready'}
+        title={t('set.save.cloudSync')}
+        aria-label={t('set.save.cloudSync')}
+        className="shrink-0 rounded-lg border-2 border-[#e3cba4] bg-[#fdf3e0] px-2 py-1 font-ui text-[11px] font-bold text-[#5C3A1E] transition enabled:hover:border-[#E24B3B] enabled:active:scale-[0.97] disabled:opacity-50"
+      >
+        ⟳
+      </button>
+    </div>
+  )
+}
+
 /** Экран «Настройки»: язык, сложность, качество, ориентация, перки, экран, вибрация */
 function SettingsOverlay({
   settings,
@@ -5255,7 +5330,7 @@ function SettingsOverlay({
       setImportArm(false)
     }
   }
-  const [best] = useState(() => Number(window.localStorage.getItem(BEST_KEY) ?? 0))
+  const [best] = useState(() => Number(saveGet(BEST_KEY) ?? 0))
   /* Мировая статистика: свежие цифры при каждом открытии настроек */
   const [world, setWorld] = useState<{
     status: 'loading' | 'on' | 'off'
@@ -5878,6 +5953,8 @@ function SettingsOverlay({
           {/* Ф0-4: код-бэкап — весь прогресс одной строкой на любое устройство */}
           <section className="space-y-2">
             <div className="font-pixel text-[12px] font-bold text-[#8a5330]">💾 {t('set.save')}</div>
+            {/* 0.0.85: статус сейва — облако VK с id игрока или браузер сайта */}
+            <CloudSaveLine t={t} />
             <p className="font-ui text-[11px] font-medium leading-snug text-[#a97c50]">
               {t('set.save.hint')}
             </p>
@@ -6099,17 +6176,13 @@ function NickDialog({
 
 /* ---------- Ф0-4: код-бэкап сохранения ---------- */
 
-/** Собрать все popcorn-* ключи localStorage в base64-код.
-    device id не включаем: у каждого устройства свой след в мировом лидерборде */
+/** Собрать все ключи сейва текущего игрока в base64-код (0.0.85: код
+    переносимый — работает и внутри VK, и на сайте, format тот же).
+    device id не включаем: у каждого устройства свой след в мировом
+    лидерборде; служебные ключи ('!…') тоже не включаются. */
 function exportSaveCode(): string {
   flushLife() // дольём ленивую статистику, чтобы код был свежим
-  const bag: Record<string, string> = {}
-  for (let i = 0; i < window.localStorage.length; i++) {
-    const k = window.localStorage.key(i)
-    if (k && k.startsWith('popcorn-') && k !== DEVICE_KEY) {
-      bag[k] = window.localStorage.getItem(k) ?? ''
-    }
-  }
+  const bag: Record<string, string> = Object.fromEntries(saveEntries())
   const json = JSON.stringify(bag)
   const bytes = new TextEncoder().encode(json)
   let bin = ''
@@ -6118,18 +6191,31 @@ function exportSaveCode(): string {
 }
 
 /** Вставить код сохранения: возвращает число восстановленных ключей,
-    -1 — код битый/чужой. device id не трогаем даже если он в коде */
+    -1 — код битый/чужой. Принимаем оба формата: новые коды (логические
+    popcorn-ключи из области игрока) и старые (сырые ключи до 0.0.85).
+    Код пишется в ОБЛАСТЬ ТЕКУЩЕГО игрока — сейв с сайта можно
+    перенести в VK и наоборот. device id не трогаем в любом случае. */
 function importSaveCode(raw: string): number {
   const bin = window.atob(raw.trim())
   const bytes = Uint8Array.from(bin, (ch) => ch.charCodeAt(0))
   const obj = JSON.parse(new TextDecoder().decode(bytes)) as Record<string, unknown>
   if (!obj || typeof obj !== 'object') return -1
   const entries = Object.entries(obj).filter(
-    ([k, v]) => k.startsWith('popcorn-') && k !== DEVICE_KEY && typeof v === 'string',
+    ([k, v]) =>
+      (k.startsWith('popcorn-') || k.startsWith('paws:')) &&
+      k !== DEVICE_KEY &&
+      typeof v === 'string',
   ) as Array<[string, string]>
   if (entries.length < 3) return -1
-  for (const [k, v] of entries) window.localStorage.setItem(k, v)
+  saveBulkWriteSafe(entries)
   return entries.length
+}
+
+/** Импорт через saveBulkWrite (санитизация ключей + одно событие всем
+    экранам) и обновление времени правки — облако заберёт новый сейв */
+function saveBulkWriteSafe(entries: Array<[string, string]>): void {
+  saveBulkWrite(entries.map(([k, v]) => [k.replace(/^paws:[^:]+:/, ''), v]))
+  saveSetLocalTs(Date.now())
 }
 
 async function shareResult(
@@ -6801,7 +6887,7 @@ export function PopcornGame() {
   /* 0.0.80: спортивная экипировка и духи — напульсник, накладки, аромат */
   const gearB = useMemo<GearFx>(() => gearBonuses(inv), [inv])
   useEffect(() => {
-    const ups = parseUpgrades(window.localStorage.getItem(UPG_KEY))
+    const ups = parseUpgrades(saveGet(UPG_KEY))
     engineRef.current?.setClawBonuses({
       pigeonSlow: Math.max(clawB.pigeonSlow, jarB.pigeonSlow),
       revives: clawB.revives > 0 ? 2 : ups.life > 0 ? 1 : 0,
@@ -6994,7 +7080,7 @@ export function PopcornGame() {
       if (getCoins() < amount) return false
       addCoins(-amount)
     } else if (from === 'xp') {
-      const bank = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+      const bank = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
       if (bank < amount) return false
       /* Прямая запись: рынок не добавляет стаж котику — только банк опыта */
       storeXpRef.current(String(bank - amount))
@@ -7007,7 +7093,7 @@ export function PopcornGame() {
     } else if (to === 'coins') {
       addCoins(quote)
     } else if (to === 'xp') {
-      const bank = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+      const bank = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
       storeXpRef.current(String(bank + quote))
     } else {
       addGrains(quote)
@@ -7312,7 +7398,7 @@ export function PopcornGame() {
     if (coins >= 100000) cand.push('coins100k')
     if (coins >= 250000) cand.push('coins250k')
     try {
-      const bank = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+      const bank = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
       if (bank >= 100000) cand.push('xp100k')
       if (bank >= 50000) cand.push('bank50k')
     } catch {
@@ -7340,11 +7426,11 @@ export function PopcornGame() {
     /* v0.0.59: запись в localStorage подстрахована — в приватном режиме
        QuotaExceeded раньше ронял колбэк onStats (кадр статистики) */
     try {
-      const cur = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+      const cur = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
       const next = Math.max(0, Math.floor(cur + gain))
-      window.localStorage.setItem(XP_KEY, String(next))
-      const tot = Math.max(0, Number(window.localStorage.getItem(TOTAL_KEY) ?? 0) || 0)
-      window.localStorage.setItem(TOTAL_KEY, String(Math.floor(tot + gain)))
+      saveSet(XP_KEY, String(next))
+      const tot = Math.max(0, Number(saveGet(TOTAL_KEY) ?? 0) || 0)
+      saveSet(TOTAL_KEY, String(Math.floor(tot + gain)))
       /* v0.0.33: уровень может вырасти ПРЯМО ЗАБЕГОМ (очки = опыт) —
          тост с плодами роста не ждёт конца этапа. Дубликат исключён:
          awardStage сравнивает уровни на момент своей работы */
@@ -7617,7 +7703,7 @@ export function PopcornGame() {
             if (next === 4 && T.seenGolden) T.goldenAt = now
             if (next >= 6) {
               T.active = false
-              window.localStorage.setItem(TUT_DONE_KEY, '1')
+              saveSet(TUT_DONE_KEY, '1')
               setTutStep(0)
             } else {
               setTutStep(next)
@@ -7830,7 +7916,7 @@ export function PopcornGame() {
           lastRunXpShownRef.current = runXpGainRef.current
           setRunXpGain(runXpGainRef.current)
         }
-        if ((Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0) >= 10000) cand.push('rich10k')
+        if ((Number(saveGet(XP_KEY) ?? 0) || 0) >= 10000) cand.push('rich10k')
         announceAch(cand)
         checkLifeAch()
       },
@@ -8083,7 +8169,7 @@ export function PopcornGame() {
           addCoins(cashback)
           audio.play('coin')
         }
-        const prevBest = Number(window.localStorage.getItem(BEST_KEY) ?? 0)
+        const prevBest = Number(saveGet(BEST_KEY) ?? 0)
         const record = r.score > prevBest
         if (record) {
           storeBest(String(r.score))
@@ -8092,7 +8178,7 @@ export function PopcornGame() {
         /* Ник игрока — и в локальный список, и в мировую таблицу.
            v0.0.64: дефолт из i18n (nick.default), а не хардкод */
         const defNick = tFor(settingsRef.current.lang)('nick.default')
-        const nick = (window.localStorage.getItem(NAME_KEY) || defNick).trim() || defNick
+        const nick = (saveGet(NAME_KEY) || defNick).trim() || defNick
         /* Опыт уже зачислен по ходу забега (onStats) — здесь только список лидеров */
         const entry: LeaderEntry = {
           score: r.score,
@@ -8103,7 +8189,7 @@ export function PopcornGame() {
         }
         let list: LeaderEntry[] = []
         try {
-          const parsed: unknown = JSON.parse(window.localStorage.getItem(LEADERS_KEY) ?? '[]')
+          const parsed: unknown = JSON.parse(saveGet(LEADERS_KEY) ?? '[]')
           if (Array.isArray(parsed)) list = parsed as LeaderEntry[]
         } catch {
           list = []
@@ -8111,7 +8197,7 @@ export function PopcornGame() {
         list.push(entry)
         list.sort((a, b) => b.score - a.score)
         list = list.slice(0, 10)
-        window.localStorage.setItem(LEADERS_KEY, JSON.stringify(list))
+        saveSet(LEADERS_KEY, JSON.stringify(list))
         window.dispatchEvent(new Event(STORE_EVENT))
         /* Достижения конца забега: очки за забег (уровневые — по ходу в onStats) */
         const cand: AchId[] = []
@@ -8191,7 +8277,7 @@ export function PopcornGame() {
         }
         if (tutRef.current.active) {
           tutRef.current.active = false
-          window.localStorage.setItem(TUT_DONE_KEY, '1')
+          saveSet(TUT_DONE_KEY, '1')
           setTutStep(0)
         }
         setPhase('ended')
@@ -8348,7 +8434,7 @@ export function PopcornGame() {
       const s = statsRef.current
       if (!eng || eng.phase !== 'playing' || !s) return
       try {
-        window.localStorage.setItem(
+        saveSet(
           RUN_SNAP_KEY,
           JSON.stringify({ score: s.score, lvl: s.level, hearts: s.hearts, ts: Date.now() } satisfies RunSnap),
         )
@@ -8391,6 +8477,9 @@ export function PopcornGame() {
     /* VK BRIDGE (0.0.71): init при старте + ViewHide → звук выкл и пауза,
        ViewRestore → вернуть пользовательскую громкость (правила VK 2.2.1/2.2.5) */
     void initVK()
+    /* 0.0.85: облачный сейв VK-игрока — restore с облака + автосинхронизация.
+       Подпись берётся из URL, поэтому bridge ждать не нужно */
+    initCloudSave()
     const unVK = onVKViewVisibility((hidden) => {
       if (hidden) {
         if (!audio.muted) {
@@ -8422,7 +8511,7 @@ export function PopcornGame() {
     audio.setMuted(mutedRef.current)
     audio.startMusic('game')
     audio.play('click')
-    const ups = parseUpgrades(window.localStorage.getItem(UPG_KEY))
+    const ups = parseUpgrades(saveGet(UPG_KEY))
     engineRef.current?.setUpgrades({ carryPlus: ups.capacity, heartsPlus: ups.hearts })
     engineRef.current?.setPawSkin(equippedRef.current)
     /* Коготки + «Девятая жизнь»: шансы СКЛАДЫВАЮТСЯ (0.0.66: сумеречный 2,
@@ -8518,7 +8607,7 @@ export function PopcornGame() {
     audio.startMusic('game')
     audio.play('click')
     /* Постоянные апгрейды: вместимость — в движок, счастливый сундучок — случайный бонус-перк */
-    const ups = parseUpgrades(window.localStorage.getItem(UPG_KEY))
+    const ups = parseUpgrades(saveGet(UPG_KEY))
     engineRef.current?.setUpgrades({ carryPlus: ups.capacity, heartsPlus: ups.hearts })
     let startPerk: PerkId | null = null
     if (ups.startperk > 0 && settingsRef.current.perksBonus) {
@@ -8574,7 +8663,7 @@ export function PopcornGame() {
     /* Ачивки забега: счётчик забегов, ночная игра; дельты — с нуля */
     addLife({ runs: 1 })
     /* Ф0-2: туториал — только самому первому забегу новичка */
-    if ((window.localStorage.getItem(TUT_DONE_KEY) ?? '0') !== '1' && getLife().runs <= 1) {
+    if ((saveGet(TUT_DONE_KEY) ?? '0') !== '1' && getLife().runs <= 1) {
       tutRef.current = {
         active: true,
         step: 1,
@@ -8810,7 +8899,7 @@ export function PopcornGame() {
     }
     if (tutRef.current.active) {
       tutRef.current.active = false
-      window.localStorage.setItem(TUT_DONE_KEY, '1')
+      saveSet(TUT_DONE_KEY, '1')
       setTutStep(0)
     }
     setPhase('start')
@@ -8825,7 +8914,7 @@ export function PopcornGame() {
   const watchAdForLoot = useCallback(async () => {
     if (adBusy || !isVKEnv()) return
     audio.play('click')
-    const last = Number(window.localStorage.getItem(AD_TS_KEY) || '0')
+    const last = Number(saveGet(AD_TS_KEY) || '0')
     if (Number.isFinite(last) && Date.now() - last < AD_COOLDOWN_MS) {
       setAdNote('cool')
       audio.play('penalty')
@@ -8836,7 +8925,7 @@ export function PopcornGame() {
     const res = await showRewardedAd()
     setAdBusy(false)
     if (res === 'completed') {
-      window.localStorage.setItem(AD_TS_KEY, String(Date.now()))
+      saveSet(AD_TS_KEY, String(Date.now()))
       /* Награда: случайный лут инвентаря (как из сундука). Склад полон —
          автопродажа в монетки, честно и без потери */
       const drop = dropInvItem()
@@ -8978,7 +9067,7 @@ export function PopcornGame() {
         addCoins(-def.price)
       } else {
         /* Читаем банк прямо из localStorage: очки капают в него в реальном времени */
-        const bank = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+        const bank = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
         if (bank < def.price) {
           audio.play('penalty')
           return
@@ -9007,11 +9096,11 @@ export function PopcornGame() {
         audio.play('penalty')
         return
       }
-      const state = parseUpgrades(window.localStorage.getItem(UPG_KEY))
+      const state = parseUpgrades(saveGet(UPG_KEY))
       const level = state[id]
       if (level >= def.prices.length) return
       const cost = def.prices[level]
-      const bank = Math.max(0, Number(window.localStorage.getItem(XP_KEY) ?? 0) || 0)
+      const bank = Math.max(0, Number(saveGet(XP_KEY) ?? 0) || 0)
       if (bank < cost) {
         audio.play('penalty')
         return
@@ -9469,7 +9558,7 @@ export function PopcornGame() {
                         tapCoins={tapCoins}
                         tapXp={tapXp}
                         ariaLabel={t('marten.aria')}
-                        className="h-44 w-full rounded-2xl border-4 border-[#E24B3B] bg-[#FFF0D8] shadow-lg sm:h-52 sm:[@media(max-height:780px)]:h-44"
+                        className="h-56 w-full rounded-2xl border-4 border-[#E24B3B] bg-[#FFF0D8] shadow-lg sm:h-64 sm:[@media(max-height:780px)]:h-52"
                       />
                       {/* Н2: сердечки и Zzz — NANA отдыхает в меню */}
                       <MartenIdleEmotes away={tripActive} />
@@ -9774,9 +9863,11 @@ export function PopcornGame() {
                   </button>
                 </motion.div>
 
-                {/* Установка PWA — когда приложение ещё не стоит */}
+                {/* Установка PWA — когда приложение ещё не стоит.
+                    В VK-iframe кнопка не нужна (0.0.85): внутри ВКонтакте
+                    «установка» не имеет смысла, только путает */}
                 <motion.div className="mt-2" {...menuPop(7)}>
-                  {!isStandalone && (
+                  {!isStandalone && !isVKEnv() && (
                     <button
                       type="button"
                       onClick={() => {
@@ -9792,6 +9883,31 @@ export function PopcornGame() {
                       <Smartphone className="h-4 w-4" aria-hidden /> {t('menu.install')}
                     </button>
                   )}
+                </motion.div>
+
+                {/* 0.0.85: АВТОРЫ + «ПОДДЕРЖАТЬ» прямо на первом экране —
+                    тап по строке открывает СОЗДАТЕЛИ с QR и картой */}
+                <motion.div className="mt-2" {...menuPop(8)}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      audio.play('click')
+                      setOverlay('creators')
+                    }}
+                    aria-label={`${t('menu.authors')}: RaidoPert × Kate HeyNANAhey · ${t('creators.support')}`}
+                    className="flex min-h-11 w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 rounded-xl border-2 border-[#E8B95C]/60 bg-[#2E1650] px-3 py-2 shadow-[0_3px_0_#170826] transition hover:bg-[#3A1D66] active:translate-y-[2px] active:shadow-[0_1px_0_#170826]"
+                  >
+                    <span className="inline-flex items-center gap-1.5 font-pixel text-[10px] font-bold tracking-wide text-[#D8B4FE]">
+                      <Heart className="h-3.5 w-3.5 text-[#E24B3B]" aria-hidden />
+                      {t('menu.authors')}
+                    </span>
+                    <span className="font-ui text-[11px] font-bold text-[#FFE9B8]">
+                      RaidoPert × Kate HeyNANAhey
+                    </span>
+                    <span className="rounded-full bg-[#E24B3B] px-2.5 py-1 font-pixel text-[9px] font-bold text-white shadow-[0_2px_0_#170826]">
+                      {t('menu.support')}
+                    </span>
+                  </button>
                 </motion.div>
 
                 {/* Версия сборки и счётчик заходов — одна нижняя строка:
@@ -10006,6 +10122,11 @@ export function PopcornGame() {
                                   >
                                     {p.curse ? t('perk.tag.curse') : t('perk.tag.bonus')}
                                   </span>
+                                  {isOpen && !p.curse && (
+                                    <span className="mt-0.5 font-ui text-[9px] leading-tight text-[#8a5a16] sm:text-[10px]">
+                                      {t('chest.perkDur')}
+                                    </span>
+                                  )}
                                   {ex && (
                                     <span
                                       className="mt-0.5 font-ui text-[11px] font-bold text-[#8a5a16] sm:text-xs"
