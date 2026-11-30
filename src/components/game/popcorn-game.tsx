@@ -81,7 +81,7 @@ import {
   POSTER_EVERY,
   PosterInterstitial,
   VICTORY_POSTER_SRC,
-  preloadPosters,
+  preloadPostersIdle,
 } from '@/components/game/poster-interstitial'
 import { DEFAULT_PAW, PAWS, PAW_MAP, type PawDef, type PawId } from '@/lib/game/paws'
 import {
@@ -100,6 +100,7 @@ import {
   INV_MAP,
   PAGE2_PRICE,
   RARITY_COLOR,
+  RARITY_GLOW,
   RARITY_RANK,
   EQUIP_KINDS,
   CLAW_DEFS,
@@ -3073,6 +3074,8 @@ function InventoryOverlay({
                     : `${t(labelKey)}: ${t('inv.emptySlot')}`
                 }
                 title={def ? t(`item.${def.id}.bonus`) : t(labelKey)}
+                /* 0.0.86: надетый редкий предмет мягко светится цветом редкости */
+                style={def && rc && RARITY_GLOW[def.rarity] ? { boxShadow: RARITY_GLOW[def.rarity] } : undefined}
                 className={`relative flex flex-col items-center gap-0.5 rounded-lg border-2 px-1 py-1 transition active:scale-95 ${
                   def && rc
                     ? `${rc.border} bg-[#FFF6E6]/95 shadow-sm`
@@ -3468,6 +3471,8 @@ function InventoryOverlay({
                 className={`relative aspect-square overflow-hidden rounded-md border-2 transition active:scale-95 ${rc.border} ${
                   selId === stack.id ? 'ring-2 ring-[#B33A26] ring-offset-1' : ''
                 } ${equipped ? 'ring-2 ring-amber-400 ring-offset-1' : ''}`}
+                /* 0.0.86: свечение редкости — редкий лут читается по сетке одним взглядом */
+                style={RARITY_GLOW[def.rarity] ? { boxShadow: RARITY_GLOW[def.rarity] } : undefined}
               >
                 <img
                   src={def.icon}
@@ -6669,6 +6674,23 @@ export function PopcornGame() {
   useEffect(() => {
     overlayRef.current = overlay
   }, [overlay])
+  /* 0.0.86 «сочность»: приветствие куницы при возврате в меню.
+     menuCheer растёт при каждом входе в 'start' после забега — сцена
+     отвечает подскоком с сердечками; menuCelebrate = прошлый забег был
+     с рекордом — при появлении меню конфетти-залп */
+  const [menuCheer, setMenuCheer] = useState(0)
+  const [menuCelebrate, setMenuCelebrate] = useState(false)
+  const lastRunRecordRef = useRef(false)
+  const prevPhaseForCheerRef = useRef(phase)
+  useEffect(() => {
+    const prev = prevPhaseForCheerRef.current
+    if (phase === 'start' && prev !== 'start') {
+      setMenuCheer((k) => k + 1)
+      setMenuCelebrate(lastRunRecordRef.current)
+      lastRunRecordRef.current = false
+    }
+    prevPhaseForCheerRef.current = phase
+  }, [phase])
   const [achToast, setAchToast] = useState<{ icon: string; name: string } | null>(null)
   const [shareNote, setShareNote] = useState<string | null>(null)
   /* Мировой рекорд отклонён сервером (тост на экране результата) */
@@ -7571,6 +7593,7 @@ export function PopcornGame() {
       setIsStandalone(true)
     }
     const nav = window.navigator as Navigator & { standalone?: boolean }
+    let warmTimer = 0
     const mq = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)')
     /* 0.0.76: Windows/Android-сборки (Electron) — игра УЖЕ установлена.
        В их WebView display-mode остаётся 'browser', поэтому раньше в окне
@@ -7582,12 +7605,25 @@ export function PopcornGame() {
     window.addEventListener('beforeinstallprompt', onBip)
     window.addEventListener('appinstalled', onInstalled)
     if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {})
+      /* 0.0.86: SW теперь ставит в precache только лёгкую оболочку (~0,3 МБ).
+         Тяжёлые ассеты (комнаты, плакаты, иконки склада ~12 МБ) греем ОТДЕЛЬНО:
+         через 9 c после загрузки шлём SW «pp-warm-cache» — они доезжают
+         фоном, не конкурируя со стартом игры, и переживают релизы
+         (кэш ассетов больше не стирается при каждом деплое) */
+      navigator.serviceWorker
+        .register('/sw.js')
+        .then((reg) => {
+          warmTimer = window.setTimeout(() => {
+            if (navigator.onLine) reg.active?.postMessage('pp-warm-cache')
+          }, 9000)
+        })
+        .catch(() => {})
     }
     return () => {
       window.removeEventListener('beforeinstallprompt', onBip)
       window.removeEventListener('appinstalled', onInstalled)
       mq.removeEventListener?.('change', syncMode)
+      window.clearTimeout(warmTimer)
     }
   }, [])
 
@@ -8171,6 +8207,8 @@ export function PopcornGame() {
         }
         const prevBest = Number(saveGet(BEST_KEY) ?? 0)
         const record = r.score > prevBest
+        /* 0.0.86: запоминаем для приветствия куницы в меню (конфетти при рекорде) */
+        lastRunRecordRef.current = record
         if (record) {
           storeBest(String(r.score))
           window.setTimeout(() => audio.play('record'), 700)
@@ -8640,9 +8678,10 @@ export function PopcornGame() {
       trail: gb.trail,
     })
     engineRef.current?.startRun({ fast: devRef.current.fast, perk: startPerk })
-    /* Плакаты перебивки грузим ЗАРАНЕЕ — к 5-му уровню они уже в кэше
-        (иначе оверлей открывается с пустой рамкой на мобильной сети) */
-    preloadPosters()
+    /* Плакаты перебивки грузим ЗАРАНЕЕ, но БЕЗ спешки (0.0.86): idle-предзагрузка
+        не конкурирует со стартом забега за мобильную сеть — к 5-му уровню
+        плакаты всё равно уже в кэше (дополнительно их греет SW) */
+    preloadPostersIdle()
     /* DEV: ?lvl=N — QA-старт забега с уровня N (кривые 20/30/100 без долгих прогонов).
        startLevel сбрасывает волну/норму под уровень, счёт забега сохраняется */
     if (devRef.current.lvl > 1) engineRef.current?.startLevel(devRef.current.lvl, startPerk)
@@ -9149,7 +9188,8 @@ export function PopcornGame() {
         <div className="relative z-30 flex flex-nowrap items-center gap-1.5 overflow-x-auto border-b border-white/10 bg-[#160c07] px-2 pb-1.5 pt-[max(0.45rem,env(safe-area-inset-top))] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <StatPill className="font-pixel text-[13px]">
             <Popcorn className="h-3.5 w-3.5 text-amber-300" aria-hidden />
-            <span className="tabular-nums">{stats.score}</span>
+            {/* 0.0.86: пульс-поп счёта — каждая сдача «щёлкает» цифрой (key перезапускает анимацию) */}
+            <span key={stats.score} className="hud-pop tabular-nums">{stats.score}</span>
           </StatPill>
           {/* v0.0.33: живой чип опыта 🍿 — видно, как забег качает уровень котика */}
           {runXpGain > 0 && (
@@ -9248,7 +9288,8 @@ export function PopcornGame() {
           {stats.comboMult > 1 && (
             <StatPill className="border-amber-300/60 text-amber-200">
               <span aria-hidden>🔥</span>
-              <span className="font-pixel tabular-nums">×{stats.comboMult}</span>
+              {/* 0.0.86: поп множителя при росте комбо */}
+              <span key={stats.comboMult} className="hud-pop font-pixel tabular-nums">×{stats.comboMult}</span>
               <span className="text-[10px] opacity-80">
                 {t('hud.streak', { n: stats.streak })}
               </span>
@@ -9498,7 +9539,9 @@ export function PopcornGame() {
               <motion.div
                 className={`leopard-frame relative my-auto w-full max-w-sm rounded-[22px] p-2.5 text-center shadow-[0_18px_50px_rgba(0,0,0,0.65)] pp-theme pp-theme-${style.theme} [@media(max-height:700px)]:p-1.5 sm:p-3 sm:[@media(max-height:780px)]:p-1.5`}
                 initial={{ scale: 0.92, y: 14 }}
-                animate={{ scale: 1, y: 0 }}
+                /* 0.0.86: пока открыт раздел/хаб — карточка мягко уходит в глубину:
+                 * живой кросс-фейд вместо резкой подмены экранов */
+                animate={{ scale: overlay ? 0.97 : 1, y: 0, opacity: overlay ? 0.55 : 1 }}
                 exit={{ scale: 0.95, y: 10, opacity: 0, pointerEvents: 'none' }}
                 transition={{ type: 'spring', stiffness: 260, damping: 22 }}
               >
@@ -9557,6 +9600,10 @@ export function PopcornGame() {
                         onTap={handleMartenTap}
                         tapCoins={tapCoins}
                         tapXp={tapXp}
+                        /* 0.0.86: NANA ликует при возврате в меню,
+                           а после рекорда — ещё и с конфетти */
+                        cheerKey={menuCheer}
+                        celebrate={menuCelebrate && !tripActive}
                         ariaLabel={t('marten.aria')}
                         className="h-56 w-full rounded-2xl border-4 border-[#E24B3B] bg-[#FFF0D8] shadow-lg sm:h-64 sm:[@media(max-height:780px)]:h-52"
                       />

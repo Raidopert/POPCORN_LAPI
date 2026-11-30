@@ -6,8 +6,10 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* 0.0.86: системные стеки вместо Geist — минус два woff2-загрузки при старте.
+     Весь игровой UI и так рисуется .font-pixel (Handjet) и .font-ui (системный sans) */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Consolas, monospace;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -144,6 +146,31 @@
 
 .text-shadow-pixel {
   text-shadow: 2px 2px 0 rgba(90, 40, 15, 0.28);
+}
+
+/* ===== Пульс-поп HUD (0.0.86 «сочность») =====
+   Цифра счёта/множителя комбо при изменении мягко «щёлкает» масштабом.
+   Элемент перемонтируется key={value} — анимация перезапускается сама.
+   inline-block обязателен: transform не работает на строчных span */
+.hud-pop {
+  display: inline-block;
+  animation: hud-pop 0.28s ease-out;
+}
+@keyframes hud-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hud-pop {
+    animation: none;
+  }
 }
 
 /* ===== Крупный таймер уровня (0.0.55) =====

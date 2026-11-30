@@ -59,6 +59,21 @@ export function preloadPosters(): void {
   victory.src = VICTORY_POSTER_SRC
 }
 
+/**
+ * Отложенная idle-предзагрузка (0.0.86): до этого плакаты качались при старте
+ * забега и конкурировали с игровыми запросами за мобильную сеть — старт
+ * тормозил. Теперь ждём свободные слоты браузера (или 6 c), к 5-му уровню
+ * плакаты всё равно в кэше — их параллельно греет service worker.
+ */
+export function preloadPostersIdle(): void {
+  if (postersPreloaded || typeof window === 'undefined') return
+  const ric = (
+    window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => void }
+  ).requestIdleCallback
+  if (typeof ric === 'function') ric(() => preloadPosters(), { timeout: 8000 })
+  else window.setTimeout(preloadPosters, 6000)
+}
+
 interface PosterInterstitialProps {
   t: TranslateFn
   /** Пройденный этап (кратен POSTER_EVERY) */

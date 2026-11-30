@@ -88,6 +88,11 @@ interface MartenSceneProps {
   tapCoins?: number
   /** Честное количество опыта NANA за тап — рисуется в летящих частицах */
   tapXp?: number
+  /** Внешний повод порадоваться: значение изменилось — NANA делает двойной
+   *  подскок с сердечками (вернулись в меню, забег окончен и т.п.) */
+  cheerKey?: number
+  /** Праздник при появлении сцены: рекорд! Подскок + сердечки + конфетти-залп */
+  celebrate?: boolean
   className?: string
   /** a11y подпись canvas */
   ariaLabel?: string
@@ -144,12 +149,17 @@ export default function MartenScene({
   onTap,
   tapCoins = 1,
   tapXp = 1,
+  cheerKey = 0,
+  celebrate = false,
   className,
   ariaLabel,
 }: MartenSceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const stageRef = useRef(stage)
   const awayRef = useRef(away)
+  /** Внешние поводы радости (0.0.86): см. props cheerKey/celebrate */
+  const cheerReqRef = useRef(cheerKey ?? 0)
+  const celebrateRef = useRef(celebrate === true)
   const onTapRef = useRef(onTap)
   const tapGainRef = useRef<{ coins: number; xp: number }>({ coins: tapCoins, xp: tapXp })
 
@@ -166,6 +176,10 @@ export default function MartenScene({
   useEffect(() => {
     tapGainRef.current = { coins: tapCoins, xp: tapXp }
   }, [tapCoins, tapXp])
+  useEffect(() => {
+    cheerReqRef.current = cheerKey ?? 0
+    celebrateRef.current = celebrate === true
+  }, [cheerKey, celebrate])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -303,6 +317,39 @@ export default function MartenScene({
       }
       push(`+${coins}🪙`, -10, -6, '#FFE066')
       push(`+${xp}🐾`, 14, -26, '#FF9E8C')
+    }
+
+    /** Конфетти-залп из-за куницы: праздник (рекорд, победа) */
+    const spawnConfettiBurst = (): void => {
+      const s = martenScale(stageRef.current)
+      const cx = marten.x
+      const cy = gy() - 30 * s
+      for (let i = 0; i < 26 && particles.length < 110; i++) {
+        const life = rand(1.4, 2.4)
+        particles.push({
+          kind: 'confetti',
+          x: cx + rand(-20, 20),
+          y: cy + rand(-16, 6),
+          vx: rand(-70, 70),
+          vy: -rand(70, 150),
+          life,
+          maxLife: life,
+          size: rand(2.6, 4.4),
+          phase: rand(0, Math.PI * 2),
+          rot: rand(0, Math.PI),
+          vrot: rand(-6, 6),
+          color: pickColor(CONFETTI_COLORS, Math.floor(Math.random() * 9973)),
+        })
+      }
+    }
+
+    /** Радость по внешнему поводу: подскок + сердечки (+ конфетти при празднике) */
+    const doCheer = (burst = false): void => {
+      if (awayRef.current) return // в походе радоваться некому
+      marten.state = 'happy'
+      marten.happyT = 0
+      spawnHearts()
+      if (burst) spawnConfettiBurst()
     }
 
     const handleTap = (px: number, py: number): void => {
@@ -1536,9 +1583,28 @@ export default function MartenScene({
     }
     canvas.addEventListener('pointerdown', onPointerDown)
 
+    /* ────────────── Внешние поводы радости (0.0.86) ──────────────
+       Сцена монтируется при каждом входе в меню — приветствуем игрока
+       подскоком с сердечками через 600 мс (после каскада появления карточки).
+       Праздник (рекорд) — вместо приветствия: конфетти-залп.
+       cheerKey ловит поводы, пришедшие пока сцена УЖЕ открыта
+       (например, забрать награду похода) */
+    let lastCheerSeen = cheerReqRef.current
+    let greetTimer = 0
+    let celebTimer = 0
+    if (celebrateRef.current) {
+      celebTimer = window.setTimeout(() => doCheer(true), 700)
+    } else if (!awayRef.current) {
+      greetTimer = window.setTimeout(() => doCheer(false), 600)
+    }
+
     /* ────────────── Единственный rAF-цикл ────────────── */
 
     const frame = (now: number): void => {
+      if (cheerReqRef.current !== lastCheerSeen) {
+        lastCheerSeen = cheerReqRef.current
+        doCheer()
+      }
       rafId = requestAnimationFrame(frame)
       if (!visible) {
         lastTime = now // пауза рендера при скрытой вкладке
@@ -1583,6 +1649,8 @@ export default function MartenScene({
 
     return () => {
       cancelAnimationFrame(rafId)
+      window.clearTimeout(greetTimer)
+      window.clearTimeout(celebTimer)
       ro.disconnect()
       document.removeEventListener('visibilitychange', onVisibility)
       canvas.removeEventListener('pointerdown', onPointerDown)

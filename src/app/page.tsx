@@ -1,11 +1,5 @@
-import { PopcornGame } from '@/components/game/popcorn-game'
-import { BootScreens } from '@/components/game/boot-screens'
+import { GameShell } from '@/components/game/game-shell'
 
 export default function Home() {
-  return (
-    <>
-      <PopcornGame />
-      <BootScreens />
-    </>
-  )
+  return <GameShell />
 }

@@ -378,6 +378,20 @@ export const RARITY_COLOR: Record<Rarity, { border: string; text: string; bg: st
   'leopard-mega': { border: 'border-[#9A4ED6]', text: 'text-[#7A29C9]', bg: 'bg-[#F6E9FF]' },
 }
 
+/**
+ * Свечение ячеек редких предметов (0.0.86 «сочность»): у common свечения нет,
+ * начиная с rare ячейка мягко «светится» цветом редкости — редкий лут
+ * читается по сетке склада одним взглядом, без открытия карточки.
+ */
+export const RARITY_GLOW: Partial<Record<Rarity, string>> = {
+  rare: '0 0 6px rgba(63, 138, 95, 0.45)',
+  epic: '0 0 7px rgba(179, 58, 38, 0.5)',
+  legendary: '0 0 8px rgba(201, 121, 240, 0.55)',
+  leopard: '0 0 8px rgba(232, 134, 46, 0.55)',
+  'leopard-gold': '0 0 9px rgba(217, 162, 27, 0.65)',
+  'leopard-mega': '0 0 10px rgba(154, 78, 214, 0.7)',
+}
+
 /** Порядок сортировки склада: самое редкое сверху (0 = первый)
  *  0.0.66: леопардовые вершины выше легендарок */
 export const RARITY_RANK: Record<Rarity, number> = {

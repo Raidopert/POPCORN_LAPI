@@ -1,17 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Handjet } from "next/font/google";
+import { Handjet } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+/* 0.0.86: Geist/Geist_Mono убраны — каждый это два woff2-загрузки при старте.
+   Весь игровой интерфейс рисуется .font-pixel (Handjet) и .font-ui (системный sans);
+   --font-sans/--font-mono в globals.css теперь системные стеки */
 
 const pixelSans = Handjet({
   variable: "--font-pixel",
@@ -87,7 +81,7 @@ export default function RootLayout({
   return (
     <html lang="ru" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${pixelSans.variable} antialiased bg-background text-foreground`}
+        className={`${pixelSans.variable} antialiased bg-background text-foreground`}
       >
         {/* Яндекс Метрика (ID 114682712): обезличенная статистика посещений —
             что именно собираем и как отказаться, см. раздел «Сайты студии» на /privacy */}
