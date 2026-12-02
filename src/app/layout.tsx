@@ -84,10 +84,13 @@ export default function RootLayout({
         className={`${pixelSans.variable} antialiased bg-background text-foreground`}
       >
         {/* Яндекс Метрика (ID 114682712): обезличенная статистика посещений —
-            что именно собираем и как отказаться, см. раздел «Сайты студии» на /privacy */}
+            что именно собираем и как отказаться, см. раздел «Сайты студии» на /privacy.
+            0.0.86: ВЕБВИЗОР ВЫКЛЮЧЕН (webvisor:false) — запись сессий давала лишнюю
+            нагрузку на DOM/сеть внутри iframe VK, особенно на слабых телефонах.
+            clickmap оставлен — он лёгкий */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114682712','ym');ym(114682712,'init',{ssr:true,webvisor:true,clickmap:true,ecommerce:'dataLayer',referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})`,
+            __html: `(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return}}k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=114682712','ym');ym(114682712,'init',{ssr:true,webvisor:false,clickmap:true,ecommerce:'dataLayer',referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})`,
           }}
         />
         <noscript>
