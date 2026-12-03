@@ -15,7 +15,9 @@
     "db:push": "node scripts/prisma-provider.mjs && prisma db push --accept-data-loss",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
-    "db:reset": "prisma migrate reset"
+    "db:reset": "prisma migrate reset",
+    "build:vk": "bash scripts/build-vk-hosting.sh",
+    "deploy:vk": "vk-miniapps-deploy"
   },
   "dependencies": {
     "@prisma/client": "^6.11.1",
@@ -74,6 +76,7 @@
     "@tailwindcss/postcss": "^4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vkontakte/vk-miniapps-deploy": "^1.0.4",
     "eslint": "^9",
     "eslint-config-next": "^16.1.1",
     "tailwindcss": "^4",
@@ -85,5 +88,6 @@
     "@parcel/watcher",
     "@swc/core",
     "es5-ext"
-  ]
+  ],
+  "homepage": "."
 }

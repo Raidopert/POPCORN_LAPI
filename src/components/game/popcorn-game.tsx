@@ -35,6 +35,7 @@ import {
   Zap,
 } from 'lucide-react'
 import { PopcornEngine, bossKindForTier, bossTierForLevel, type BossKind, type EngineStats, type FieldChestTier } from '@/lib/game/engine'
+import { apiUrl } from '@/lib/game/api'
 import { audio } from '@/lib/game/audio'
 import {
   TREE_NODES,
@@ -4023,7 +4024,7 @@ function LeadersOverlay({
 
   useEffect(() => {
     let alive = true
-    fetch(`/api/leaders?device=${encodeURIComponent(getDeviceId())}`, { cache: 'no-store' })
+    fetch(apiUrl(`/api/leaders?device=${encodeURIComponent(getDeviceId())}`), { cache: 'no-store' })
       .then((r) => r.json())
       .then(
         (d: {
@@ -5343,7 +5344,7 @@ function SettingsOverlay({
   }>({ status: 'loading' })
   useEffect(() => {
     let alive = true
-    fetch('/api/sessions')
+    fetch(apiUrl('/api/sessions'))
       .then((r) => r.json())
       .then((d: { online?: boolean; stats?: { launches: number; runs: number; players: number; playSecs?: number; visitors?: number } }) => {
         if (!alive) return
@@ -6077,7 +6078,7 @@ function NickDialog({
     setBusy(true)
     setTaken(false)
     try {
-      const res = await fetch('/api/leaders/nick', {
+      const res = await fetch(apiUrl('/api/leaders/nick'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ device: getDeviceId(), name, vk: getVKSignedParams() ?? undefined }),
@@ -6809,7 +6810,7 @@ export function PopcornGame() {
     initDailies()
     /* Локальные запуски сайта — для статистики в настройках */
     addLife({ visits: 1 })
-    fetch('/api/sessions', {
+    fetch(apiUrl('/api/sessions'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ device: getDeviceId() }),
@@ -7611,7 +7612,10 @@ export function PopcornGame() {
          фоном, не конкурируя со стартом игры, и переживают релизы
          (кэш ассетов больше не стирается при каждом деплое) */
       navigator.serviceWorker
-        .register('/sw.js')
+        /* 0.0.86: путь относительный — SW работает и на хостинге VK, где
+           приложение живёт на вложенном хеш-пути, меняющемся при каждой
+           выкладке (на сайте / — эквивалентно '/sw.js') */
+        .register('sw.js')
         .then((reg) => {
           warmTimer = window.setTimeout(() => {
             if (navigator.onLine) reg.active?.postMessage('pp-warm-cache')
@@ -8264,7 +8268,7 @@ export function PopcornGame() {
           void (runTokenPromiseRef.current ?? Promise.resolve()).then(() => {
             const tok = runTokenRef.current
             runTokenRef.current = null
-            void fetch('/api/leaders', {
+            void fetch(apiUrl('/api/leaders'), {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -8748,7 +8752,7 @@ export function PopcornGame() {
     runTokenRef.current = null
     /* v0.0.59: промис выдачи токена хранится в ref — submit забега дождётся
        его даже при молниеносном финале (раньше уходил с пустым runId) */
-    runTokenPromiseRef.current = fetch('/api/leaders/start', {
+    runTokenPromiseRef.current = fetch(apiUrl('/api/leaders/start'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ device: getDeviceId(), vk: getVKSignedParams() ?? undefined }),

@@ -34,6 +34,7 @@ import {
   saveSetLocalTs,
 } from './storage'
 import { getVKSignedParams } from './vk'
+import { apiUrl } from './api'
 import { migrateXpBank, resetXpMigration } from './meta'
 import { reloadLife } from './lifestats'
 import { reloadDailies } from './dailies'
@@ -131,7 +132,7 @@ async function cloudFetch(
     ? window.setTimeout(() => ctl.abort(), timeoutMs)
     : 0
   try {
-    const res = await fetch('/api/saves', {
+    const res = await fetch(apiUrl('/api/saves'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...body, vk }),
