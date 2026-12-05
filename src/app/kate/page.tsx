@@ -46,7 +46,7 @@ export default function KatePage() {
               навсегда!!!
             </p>
 
-            {/* Знаки зодиака: Овен + Близнецы */}
+            {/* Знаки зодиака: Овен + Водолей */}
             <div className="mt-10 flex items-center justify-center gap-6 sm:gap-10">
               <div className="flex flex-col items-center">
                 <span className="zodiac-glyph" title="Овен">♈</span>
@@ -54,8 +54,8 @@ export default function KatePage() {
               </div>
               <span className="gothic text-2xl sm:text-3xl gold-text text-glow">∞</span>
               <div className="flex flex-col items-center">
-                <span className="zodiac-glyph" title="Близнецы">♊</span>
-                <span className="hand text-base sm:text-lg text-cream/80 mt-2">близнецы</span>
+                <span className="zodiac-glyph" title="Водолей">♒</span>
+                <span className="hand text-base sm:text-lg text-cream/80 mt-2">водолей</span>
               </div>
             </div>
 
