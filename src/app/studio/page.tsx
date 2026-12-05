@@ -15,13 +15,17 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   Cat,
+  Code2,
   Download,
   ExternalLink,
   FileDown,
   Gamepad2,
   Github,
+  Globe,
   Heart,
   ImageDown,
+  LayoutTemplate,
+  LifeBuoy,
   Mail,
   Monitor,
   Music,
@@ -394,6 +398,41 @@ function ProductCard({ p }: { p: Product }) {
   );
 }
 
+/** Веб-сайты студии: разработка, создание, поддержка, вёрстка.
+    Отдельные работы — внешние сайты, с ними изоляция: они не связаны
+    с играми и приложениями студии ни сюжетом, ни ссылками. */
+const WEB_SERVICES = [
+  { icon: Code2, t: "Разработка", d: "сайт с нуля: структура, код, запуск" },
+  { icon: Sparkles, t: "Создание", d: "дизайн и контент под ключ" },
+  { icon: LayoutTemplate, t: "Вёрстка", d: "адаптивно: телефон, планшет, ПК" },
+  { icon: LifeBuoy, t: "Поддержка", d: "после запуска не бросаем" },
+] as const;
+
+const WEBSITES = [
+  {
+    domain: "PROGOVORIT.RU",
+    href: "https://progovorit.ru",
+    subtitle: "Личный сайт психолога Ирины Дрейт",
+    description:
+      "Только индивидуальные консультации: тревога, отношения, самооценка, выгорание. Онлайн на русском — из любой точки мира, офлайн — в Ростове-на-Дону. Первое знакомство 20 минут — бесплатно.",
+    tags: ["Лендинг", "SEO и schema.org", "Яндекс.Метрика", "Поддержка"],
+    accent: "#C5E1A5",
+    accentHover: "#B4D492",
+    onAccent: "#1F2A14",
+  },
+  {
+    domain: "VARDSTROI.TECH",
+    href: "https://vardstroi.tech",
+    subtitle: "Промышленное строительство",
+    description:
+      "Сайт компании: заводы, склады, ангары — под ключ. Уже сейчас — тёмная презентация «скоро открытие» с фирменным стилем; полная версия в работе.",
+    tags: ["Корпоративный сайт", "Фирменный стиль", "Скоро открытие"],
+    accent: "#FFC400",
+    accentHover: "#E6B000",
+    onAccent: "#14100A",
+  },
+];
+
 /** Пресс-кит: файлы лежат в public/studio/presskit/ */
 const PRESSKIT_DIR = "/studio/presskit";
 
@@ -501,6 +540,7 @@ export default function StudioPage() {
             <a className="hover:text-[#F4D489] transition-colors" href="#download">Скачать</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#about">О студии</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#programs">Программы</a>
+            <a className="hover:text-[#F4D489] transition-colors" href="#websites">Сайты</a>
             <Link className="hover:text-[#F4D489] transition-colors" href="/studio/internal">Разработка</Link>
             <a className="hover:text-[#F4D489] transition-colors" href="#presskit">Press-kit</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#contacts">Контакты</a>
@@ -517,6 +557,7 @@ export default function StudioPage() {
             <a className="hover:text-[#F4D489] transition-colors" href="#games">Игры</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#download">Скачать</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#programs">Программы</a>
+            <a className="hover:text-[#F4D489] transition-colors" href="#websites">Сайты</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#contacts">Контакты</a>
             <Link
               className="inline-flex items-center rounded-full border border-[#b07bd4]/50 bg-[#6a2c91]/25 px-2.5 py-1 text-[#d8a8ff] hover:bg-[#6a2c91]/45 hover:text-[#f0d8ff] transition-colors"
@@ -988,6 +1029,81 @@ export default function StudioPage() {
                 </p>
               </article>
             </div>
+          </div>
+        </section>
+
+        {/* ВЕБ-САЙТЫ — разработка, создание, поддержка, вёрстка */}
+        <section id="websites" aria-labelledby="websites-title" className="border-y border-[#E8B95C]/20 bg-[#2a0923]/60 scroll-mt-20">
+          <div className="mx-auto max-w-5xl w-full px-4 py-14">
+            <h2 id="websites-title" className="text-3xl sm:text-4xl font-bold rps-gold-text mb-2" style={pixel}>
+              ВЕБ-САЙТЫ
+            </h2>
+            <p className="text-[#F2E3CF]/80 mb-8">
+              Ещё одно направление студии — сайты: разработка, создание,
+              поддержка и вёрстка. Делаем под ключ — от идеи до запуска,
+              и дальше остаёмся рядом.
+            </p>
+
+            {/* услуги */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 mb-8">
+              {WEB_SERVICES.map(({ icon: Icon, t, d }) => (
+                <div key={t} className="rps-panel rounded-xl p-4 flex flex-col gap-1.5">
+                  <Icon className="size-5 text-[#E8B95C]" aria-hidden />
+                  <p className="font-bold text-base sm:text-lg" style={pixel}>{t}</p>
+                  <p className="text-sm text-[#F2E3CF]/75">{d}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* наши сайты */}
+            <div className="grid gap-6 md:grid-cols-2 items-stretch">
+              {WEBSITES.map((w) => (
+                <article
+                  key={w.domain}
+                  className="rps-panel rounded-2xl p-5 sm:p-6 flex flex-col gap-3 pc-card"
+                  style={{ "--pc": w.accent, "--pc-hover": w.accentHover } as CSSProperties}
+                >
+                  <div className="flex items-center gap-3">
+                    <span
+                      className="inline-flex items-center justify-center rounded-xl p-2.5 shrink-0"
+                      style={{ backgroundColor: "color-mix(in srgb, var(--pc) 16%, transparent)", color: w.accent }}
+                    >
+                      <Globe className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="text-lg sm:text-xl font-bold truncate" style={{ ...pixel, color: w.accent }}>
+                        {w.domain}
+                      </h3>
+                      <p className="text-sm font-bold text-[#F2E3CF]/90">{w.subtitle}</p>
+                    </div>
+                  </div>
+                  <p className="text-sm text-[#F2E3CF]/85">{w.description}</p>
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    {w.tags.map((t) => (
+                      <span key={t} className="pc-tag rounded-full bg-[#2a0923] px-2.5 py-1 text-[#F2E3CF]/85">
+                        {t}
+                      </span>
+                    ))}
+                  </div>
+                  <a
+                    href={w.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="pc-primary mt-auto inline-flex items-center justify-center gap-2 self-start rounded-xl px-4 py-2.5 font-bold transition-colors"
+                    style={{ color: w.onAccent }}
+                    aria-label={`${w.domain} — открыть в новой вкладке`}
+                  >
+                    <ExternalLink className="size-4" aria-hidden />
+                    Открыть сайт
+                  </a>
+                </article>
+              ))}
+            </div>
+
+            <p className="mt-8 text-[#F2E3CF]/80">
+              Нужен такой же сайт — разработка, вёрстка, поддержка?{" "}
+              <a className="rps-a" href="#contacts">Напишите нам</a> — договоримся.
+            </p>
           </div>
         </section>
 
