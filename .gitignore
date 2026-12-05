@@ -25,3 +25,6 @@ desktop/app-electron/dist/
 desktop/app-electron/build/
 desktop/app-electron/node_modules/
 desktop/app-electron/bun.lock
+
+# VK static hosting build output (v0.0.86) — генерируется bun run build:vk, в репозиторий не попадает
+vk-hosting-build/

@@ -1,0 +1,405 @@
+/* ═══════════════════════════════════════════════════════════════════
+   Катя · Леопардовна (/kate) — стили сайта-открытки.
+   ВСЁ заscopeно в .kate-root: ни один класс не протекает на игру
+   (play.raidopert.ru) и студию (raidopert.ru). Токены цветов и
+   маппинг @theme живут в src/app/globals.css (там же проверка,
+   что имена не конфликтуют с игровой темой).
+   Отличия от исходного globals.css проекта-открытки:
+    - без @import "tailwindcss" (уже есть в корневом globals.css);
+    - глобальные html/body-правила заменены на .kate-root;
+    - фон-«шкура» z-index 0 внутри stacking context (а не -2/-1,
+      которые утонули бы под bg-background корневого body);
+    - текстура по пути /kate/textures/… (файлы в public/kate/textures);
+    - скроллбар стилизуется только ВНУТРИ открытки, не по всему сайту.
+   ═══════════════════════════════════════════════════════════════════ */
+
+/* Корень открытки: тёмно-фиолетовая подложка + «тело» документа */
+.kate-root {
+  position: relative;
+  min-height: 100svh;
+  background: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-pt), Georgia, serif;
+  /* изолированный stacking context: fixed-слои фона не тонут под
+     bg-background корневого body и не выплывают над чужими оверлеями */
+  isolation: isolate;
+}
+
+/* === ФОН: настоящая шерстяная леопардовая шкура (видна!), затемняется только по краям === */
+.leopard-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-image: url("/kate/textures/leopard_bg_v3.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  /* Слегка затемнить саму текстуру через фильтр, чтобы текст читался */
+  filter: brightness(0.62) saturate(0.85);
+}
+
+/* Виньетка: центр прозрачный, края сильно затемнены фиолетовым — для читаемости текста */
+.leopard-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(26, 15, 37, 0) 0%, rgba(26, 15, 37, 0) 30%, rgba(26, 15, 37, 0.55) 75%, rgba(26, 15, 37, 0.85) 100%),
+    radial-gradient(ellipse at 50% 0%, rgba(216, 168, 255, 0.18), transparent 50%);
+}
+
+/* Контент открытки — над фоном и виньеткой */
+.kate-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* === Полуготический стиль для заголовков === */
+.kate-root .gothic {
+  font-family: var(--font-cormorant), "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 0 12px rgba(216, 168, 255, 0.55),
+    0 2px 4px rgba(0, 0, 0, 0.6);
+}
+
+.kate-root .gothic-up {
+  font-family: var(--font-cormorant), "Times New Roman", serif;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.kate-root .hand {
+  font-family: var(--font-marck), cursive;
+  letter-spacing: 0.01em;
+}
+
+.kate-root .pirata {
+  font-family: var(--font-pirata), "Times New Roman", serif;
+  letter-spacing: 0.04em;
+}
+
+/* === Текстовые эффекты === */
+.kate-root .text-glow {
+  text-shadow:
+    0 0 10px rgba(216, 168, 255, 0.7),
+    0 0 24px rgba(176, 123, 212, 0.45);
+}
+
+.kate-root .gold-text {
+  background: linear-gradient(180deg, #f7e3a1 0%, #d4a043 50%, #8a5a18 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+.kate-root .violet-text {
+  background: linear-gradient(180deg, #f0d8ff 0%, #b07bd4 50%, #6a2c91 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+
+/* === Декоративные рамки === */
+.kate-root .ornate-frame {
+  position: relative;
+  border: 1.5px solid rgba(216, 168, 255, 0.5);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgba(61, 26, 91, 0.55), rgba(26, 15, 37, 0.7));
+  box-shadow:
+    0 0 0 1px rgba(200, 150, 66, 0.35),
+    inset 0 0 24px rgba(106, 44, 145, 0.4),
+    0 8px 32px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.kate-root .ornate-frame::before,
+.kate-root .ornate-frame::after {
+  content: "❦";
+  position: absolute;
+  font-size: 18px;
+  color: var(--leopard-gold);
+  text-shadow: 0 0 8px rgba(216, 168, 255, 0.6);
+}
+.kate-root .ornate-frame::before { top: -10px; left: 50%; transform: translateX(-50%); background: #1a0f25; padding: 0 8px; }
+.kate-root .ornate-frame::after { bottom: -10px; left: 50%; transform: translateX(-50%); background: #1a0f25; padding: 0 8px; }
+
+/* === Знаки зодиака === */
+.kate-root .zodiac-glyph {
+  font-size: 3rem;
+  line-height: 1;
+  color: var(--royal-glow);
+  text-shadow:
+    0 0 12px rgba(216, 168, 255, 0.85),
+    0 0 28px rgba(176, 123, 212, 0.5);
+  animation: kate-zodiac-pulse 4s ease-in-out infinite;
+}
+
+@keyframes kate-zodiac-pulse {
+  0%, 100% { transform: scale(1); filter: brightness(1); }
+  50% { transform: scale(1.08); filter: brightness(1.25); }
+}
+
+/* === Плавающие сердечки === */
+@keyframes kate-float-up {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 0.9; }
+  90% { opacity: 0.7; }
+  100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+}
+
+.kate-root .heart {
+  position: fixed;
+  bottom: -40px;
+  color: var(--royal-glow);
+  font-size: 18px;
+  pointer-events: none;
+  z-index: 1;
+  text-shadow: 0 0 8px rgba(216, 168, 255, 0.6);
+  animation: kate-float-up linear infinite;
+}
+
+/* === Появление при скролле === */
+@keyframes kate-fade-rise {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kate-root .fade-rise { animation: kate-fade-rise 1.1s ease-out both; }
+
+@keyframes kate-slow-zoom {
+  from { transform: scale(1); }
+  to { transform: scale(1.08); }
+}
+.kate-root .slow-zoom { animation: kate-slow-zoom 14s ease-in-out infinite alternate; }
+
+/* === Лайтбокс галереи === */
+.kate-root .lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(10, 5, 18, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+/* === Скроллбар — только внутри открытки === */
+.kate-root ::-webkit-scrollbar { width: 10px; }
+.kate-root ::-webkit-scrollbar-track { background: rgba(26, 15, 37, 0.6); }
+.kate-root ::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--royal-violet), var(--royal-deep));
+  border-radius: 6px;
+  border: 1px solid rgba(216, 168, 255, 0.4);
+}
+.kate-root ::-webkit-scrollbar-thumb:hover { background: var(--royal-light); }
+
+/* === Hero CTA-кнопка «слушать нашу песню» === */
+.kate-root .hero-cta {
+  border: 1.5px solid rgba(216, 168, 255, 0.55);
+  color: var(--cream);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  isolation: isolate;
+}
+
+.kate-root .hero-cta-bg {
+  background:
+    linear-gradient(135deg, var(--royal-violet) 0%, var(--royal-deep) 55%, var(--leopard-deep) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -2px 8px rgba(0, 0, 0, 0.45),
+    0 0 0 1px rgba(200, 150, 66, 0.4),
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    0 0 24px rgba(176, 123, 212, 0.5);
+  transition: background 0.4s ease;
+}
+
+.kate-root .hero-cta:hover .hero-cta-bg {
+  background:
+    linear-gradient(135deg, var(--royal-light) 0%, var(--royal-violet) 55%, var(--royal-deep) 100%);
+}
+
+.kate-root .hero-cta-ring {
+  border: 2px solid rgba(216, 168, 255, 0.5);
+  box-shadow: 0 0 0 0 rgba(216, 168, 255, 0.4);
+  animation: kate-cta-pulse 2.2s ease-out infinite;
+}
+
+@keyframes kate-cta-pulse {
+  0%   { transform: scale(1);   opacity: 0.7; box-shadow: 0 0 0 0 rgba(216, 168, 255, 0.45); }
+  70%  { transform: scale(1.18); opacity: 0;   box-shadow: 0 0 0 18px rgba(216, 168, 255, 0); }
+  100% { transform: scale(1.18); opacity: 0;   box-shadow: 0 0 0 0 rgba(216, 168, 255, 0); }
+}
+
+/* === Кнопка-ссылка raidopert.ru === */
+.kate-root .site-link-btn {
+  background: linear-gradient(135deg, rgba(106, 44, 145, 0.55), rgba(26, 15, 37, 0.75));
+  border: 1px solid rgba(200, 150, 66, 0.5);
+  color: var(--cream);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 0 1px rgba(216, 168, 255, 0.25),
+    0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: all 0.25s ease;
+}
+
+.kate-root .site-link-btn:hover {
+  background: linear-gradient(135deg, rgba(176, 123, 212, 0.7), rgba(106, 44, 145, 0.8));
+  border-color: var(--leopard-gold);
+  box-shadow:
+    0 0 0 1px rgba(216, 168, 255, 0.5),
+    0 6px 20px rgba(216, 168, 255, 0.35),
+    0 4px 14px rgba(0, 0, 0, 0.5);
+}
+
+.kate-root .site-link-btn .hand {
+  color: var(--leopard-gold);
+  text-shadow:
+    0 0 8px rgba(216, 168, 255, 0.45),
+    0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* === Плеер === */
+.kate-root .player-panel {
+  background: linear-gradient(135deg, rgba(61, 26, 91, 0.92), rgba(26, 15, 37, 0.92));
+  border: 1px solid rgba(216, 168, 255, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(200, 150, 66, 0.3),
+    0 8px 28px rgba(0, 0, 0, 0.6),
+    inset 0 0 16px rgba(106, 44, 145, 0.45);
+  backdrop-filter: blur(10px);
+}
+
+.kate-root .player-btn {
+  background: linear-gradient(180deg, var(--royal-violet), var(--royal-deep));
+  border: 1px solid rgba(216, 168, 255, 0.6);
+  color: var(--cream);
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+.kate-root .player-btn:hover {
+  background: linear-gradient(180deg, var(--royal-light), var(--royal-violet));
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(216, 168, 255, 0.4);
+}
+.kate-root .player-btn:active { transform: translateY(0); }
+
+/* === Range input стилизация === */
+.kate-root input[type="range"].violet-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--royal-deep), var(--royal-light));
+  outline: none;
+  border: 1px solid rgba(216, 168, 255, 0.4);
+}
+.kate-root input[type="range"].violet-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #f0d8ff, var(--royal-violet));
+  border: 1px solid var(--royal-glow);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(216, 168, 255, 0.7);
+}
+.kate-root input[type="range"].violet-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #f0d8ff, var(--royal-violet));
+  border: 1px solid var(--royal-glow);
+  cursor: pointer;
+  box-shadow: 0 0 8px rgba(216, 168, 255, 0.7);
+}
+
+/* === Звездное мерцание === */
+@keyframes kate-twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+.kate-root .twinkle { animation: kate-twinkle 3s ease-in-out infinite; }
+
+/* === Превью фото в галерее === */
+.kate-root .photo-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 2px solid rgba(216, 168, 255, 0.4);
+  box-shadow:
+    0 6px 20px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(200, 150, 66, 0.3);
+  transition: all 0.35s ease;
+  cursor: pointer;
+  background: #1a0f25;
+}
+.kate-root .photo-card:hover {
+  border-color: var(--royal-glow);
+  transform: translateY(-4px) scale(1.02);
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.65),
+    0 0 24px rgba(216, 168, 255, 0.5),
+    inset 0 0 0 1px var(--leopard-gold);
+}
+.kate-root .photo-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.kate-root .photo-card:hover img { transform: scale(1.06); }
+
+.kate-root .photo-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 60%, rgba(61, 26, 91, 0.55));
+  pointer-events: none;
+}
+
+/* === Линия-разделитель === */
+.kate-root .divider-ornate {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--leopard-gold);
+  font-size: 1.2rem;
+  text-shadow: 0 0 10px rgba(216, 168, 255, 0.5);
+}
+.kate-root .divider-ornate::before,
+.kate-root .divider-ornate::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--leopard-gold), transparent);
+}
+
+/* === Адаптив === */
+@media (max-width: 640px) {
+  .kate-root .zodiac-glyph { font-size: 2.2rem; }
+}
+
+/* Уважение к reduced-motion — как на всём сайте студии */
+@media (prefers-reduced-motion: reduce) {
+  .kate-root .heart,
+  .kate-root .fade-rise,
+  .kate-root .slow-zoom,
+  .kate-root .zodiac-glyph,
+  .kate-root .hero-cta-ring,
+  .kate-root .twinkle {
+    animation: none;
+  }
+}

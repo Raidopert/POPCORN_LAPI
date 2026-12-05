@@ -504,12 +504,27 @@ export default function StudioPage() {
             <Link className="hover:text-[#F4D489] transition-colors" href="/studio/internal">Разработка</Link>
             <a className="hover:text-[#F4D489] transition-colors" href="#presskit">Press-kit</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#contacts">Контакты</a>
+            {/* Леопардовна — личная страница-открытка Кати (не часть каталога студии) */}
+            <Link
+              className="ml-1 inline-flex items-center gap-1 rounded-full border border-[#b07bd4]/50 bg-[#6a2c91]/25 px-3 py-1 text-[#d8a8ff] hover:bg-[#6a2c91]/45 hover:text-[#f0d8ff] transition-colors"
+              href="/kate"
+              title="Личная страница-открытка"
+            >
+              Леопардовна
+            </Link>
           </nav>
           <nav aria-label="Разделы сайта — компактно" className="ml-auto hidden sm:flex lg:hidden items-center gap-4 text-sm">
             <a className="hover:text-[#F4D489] transition-colors" href="#games">Игры</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#download">Скачать</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#programs">Программы</a>
             <a className="hover:text-[#F4D489] transition-colors" href="#contacts">Контакты</a>
+            <Link
+              className="inline-flex items-center rounded-full border border-[#b07bd4]/50 bg-[#6a2c91]/25 px-2.5 py-1 text-[#d8a8ff] hover:bg-[#6a2c91]/45 hover:text-[#f0d8ff] transition-colors"
+              href="/kate"
+              title="Личная страница-открытка"
+            >
+              Леопардовна
+            </Link>
           </nav>
           <a
             href="#download"
@@ -518,6 +533,15 @@ export default function StudioPage() {
           >
             <Download className="size-5" aria-hidden />
           </a>
+          {/* Леопардовна на самых узких экранах: навигация скрыта — даём иконку */}
+          <Link
+            href="/kate"
+            aria-label="Леопардовна — личная страница-открытка"
+            title="Леопардовна — личная страница-открытка"
+            className="sm:hidden inline-flex items-center justify-center rounded-xl border border-[#b07bd4]/50 bg-[#6a2c91]/25 hover:bg-[#6a2c91]/45 text-[#d8a8ff] p-2.5 transition-colors"
+          >
+            <Heart className="size-5" aria-hidden />
+          </Link>
           <a
             href="#games"
             className="sm:ml-4 inline-flex items-center gap-2 rounded-xl bg-[#E24B3B] hover:bg-[#c93f31] px-3 py-2 text-sm font-bold transition-colors"

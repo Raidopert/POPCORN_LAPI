@@ -632,3 +632,32 @@ input:focus-visible {
 .pp-theme-midnight .leopard-frame {
   background-color: #4a63d8;
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   Катя · Леопардовна (/kate) — токены сайта-открытки.
+   Сами стили открыточки живут в src/app/kate/kate.css и
+   заscopeны в .kate-root — ничего не протекает на игру и студию.
+   Шрифтовые переменные (--font-cormorant/marck/pt/pirata) задаются
+   next/font в layout открытки, поэтому здесь их нет.
+   ═══════════════════════════════════════════════════════════════════ */
+:root {
+  --leopard-gold: #c89642;
+  --leopard-deep: #6b3a0e;
+  --royal-violet: #6a2c91;
+  --royal-deep: #3d1a5b;
+  --royal-light: #b07bd4;
+  --royal-glow: #d8a8ff;
+  --cream: #fdf3e7;
+  --ink: #1a0f25;
+}
+
+@theme inline {
+  --color-leopard-gold: var(--leopard-gold);
+  --color-leopard-deep: var(--leopard-deep);
+  --color-royal-violet: var(--royal-violet);
+  --color-royal-deep: var(--royal-deep);
+  --color-royal-light: var(--royal-light);
+  --color-royal-glow: var(--royal-glow);
+  --color-cream: var(--cream);
+  --color-ink: var(--ink);
+}
